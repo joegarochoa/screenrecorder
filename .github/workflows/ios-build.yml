@@ -72,25 +72,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
 
-      - name: Report build failure diagnostics as an issue
-        if: failure() && github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "## CI build diagnostics"
-            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            echo '```text'
-            grep -E "error:|FAILURE:|What went wrong|Execution failed|BUILD FAILED|Task .* FAILED" "$RUNNER_TEMP/xcodebuild.log" | head -120 || true
-            echo '--- products (app/appex) ---'
-            find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 2 \( -name '*.app' -o -name '*.appex' \) -print 2>/dev/null | head -50 || true
-            echo '--- app PlugIns listing ---'
-            APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit 2>/dev/null)"
-            ls -la "$APP_PATH/PlugIns" 2>&1 | head -30 || true
-            echo '```'
-          } > "$RUNNER_TEMP/diagnostic.md"
-          gh issue create --repo "${{ github.repository }}" --title "CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md"
-
       - name: Verify broadcast extensions embedded in app bundle
         run: |
           APP="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
@@ -143,3 +124,23 @@ jobs:
           path: ${{ runner.temp }}/iosApp-simulator.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Report failure diagnostics as an issue
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "## CI build diagnostics"
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo '```text'
+            grep -E "error:|FAILURE:|What went wrong|Execution failed|BUILD FAILED|Task .* FAILED" "$RUNNER_TEMP/xcodebuild.log" | head -120 || true
+            echo '--- all appex under DerivedData ---'
+            find "$RUNNER_TEMP/DerivedData" -name '*.appex' -print 2>/dev/null | head -50 || true
+            echo '--- app PlugIns listing ---'
+            APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit 2>/dev/null)"
+            echo "APP_PATH=$APP_PATH"
+            ls -la "$APP_PATH/PlugIns" 2>&1 | head -30 || true
+            echo '```'
+          } > "$RUNNER_TEMP/diagnostic.md"
+          gh issue create --repo "${{ github.repository }}" --title "CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md"
