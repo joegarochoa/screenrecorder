@@ -72,6 +72,8 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 1 | GitHub Actions run 52439341970 (`macos-15` ARM, commit `721da78`): iOS tests + Xcode build + simulator launch + screenshot | GitHub ARM runner | PASS | agent (API-monitored) | All steps success; artifacts `iosApp-simulator` (13,638,775 B) + `iosApp-simulator-launch-screenshot` (109,841 B). Agent visual inspection NOT_RUN (artifact API 401) — owner visual check at Phase 1 gate |
 | 2026-12-29 | 1 | **Owner Phase 1 verdict + Phase 2 signing decision** | — | PASS | owner | Owner replied "pass and go for free": Phase 1 PASS accepted; Phase 2 signing path = free (no paid Apple Developer Program for now). Limitation recorded: free Personal Team profiles commonly fail App Groups capability, so real-iPad/App Group PASS likely requires paid enrollment later (Phase 2 split 2A free skeleton / 2B paid device verification) |
 | 2026-12-29 | 2A | GitHub Actions run 52454188048 (commit `49ad9fc`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Job cancelled while queued (~15 min, no steps executed, no artifacts) — runner capacity, not a code failure. Rerun triggered by the docs commit recording this row |
+| 2026-12-29 | 2A | GitHub Actions run 52456900469 (commit `413969a`, rerun) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Again cancelled while queued (~15 min, no steps executed) — `macos-15` runner capacity. Not a code failure |
+| 2026-12-29 | 2A | Local cross-compile of both extension targets (`xcodebuild -target … -sdk iphoneos`, unsigned) | Intel Mac, Xcode 16.4 | PASS | agent | Both **BUILD SUCCEEDED** for arm64 device after fixing one Swift error (`kCMSampleBufferAttachmentKey_NotSync` not in Swift scope → dictionary key check). App-target compile still requires ARM CI (Kotlin framework, Intel host unsupported) |
 
 ## 4. Phase checklists
 
@@ -107,7 +109,8 @@ Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] `SampleHandler.swift` implemented (video passthrough segment writer, status file; audio deferred to Phase 4 encode pipeline)
 - [x] Picker bridge in app (`RPSystemBroadcastPickerView`, preferred extension = main target bundle ID, microphone hidden Phase 2A)
 - [x] Swift syntax parse passes locally for all three Swift files; no duplicate object IDs in pbxproj
-- [ ] ARM CI run success for commit `49ad9fc` code (run 52454188048 cancelled in queue — rerun in progress via the commit recording this)
+- [x] Local cross-compile of both extension targets for iOS device (arm64, unsigned) — BUILD SUCCEEDED on Intel Xcode after the NotSync-key fix
+- [ ] ARM CI run success for Phase 2A code (runs 52454188048 + 52456900469 both cancelled while queued, no steps ran — rerun triggered by the commit recording this)
 - [ ] CI artifact contains both `.appex` bundles (new workflow verify step)
 - [ ] Owner visual: CI launch screenshot shows picker button (artifact on the successful run page)
 - [ ] Real-iPad recording — NOT_RUN/deferred to Phase 2B (paid App Group provisioning + signing decision revisit)

@@ -137,7 +137,9 @@ final class SegmentWriter {
 
     private static func isSyncSample(_ sampleBuffer: CMSampleBuffer) -> Bool {
         let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [NSDictionary]
-        return attachments?.first?[kCMSampleBufferAttachmentKey_NotSync as String] == nil
+        guard let dict = attachments?.first else { return true }
+        // "NotSync" is the CMSampleBuffer attachment key present on non-keyframes.
+        return !dict.allKeys.contains { ($0 as? String) == "NotSync" }
     }
 }
 
