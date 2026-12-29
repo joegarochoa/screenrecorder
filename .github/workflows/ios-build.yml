@@ -1,0 +1,87 @@
+name: iOS build (ARM macOS)
+
+# Sure iOS compile path (owner decision 2026-12-29): this workflow runs on a
+# GitHub-hosted macOS ARM64 (Apple silicon) runner, because Kotlin/Native 2.5
+# cannot build Apple targets on the Intel Mac workstation.
+# It compiles+tests the shared iOS framework and builds the iosApp simulator
+# bundle, uploading it as a workflow artifact.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Build iOS app + shared framework
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16.4 when available
+        run: |
+          if [ -d /Applications/Xcode_16.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_16.4.app
+          fi
+          xcodebuild -version
+          uname -m
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Point Gradle at the runner Android SDK (configuration only)
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          if [ -d "$SDK_DIR" ]; then
+            printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
+            ls "$SDK_DIR/platforms" || true
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+            if [ -x "$SDKMANAGER" ] && [ ! -d "$SDK_DIR/platforms/android-37.1" ]; then
+              yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+              "$SDKMANAGER" "platforms;android-37.1" || true
+            fi
+          else
+            echo "Android SDK dir not found at $SDK_DIR (iOS tasks may still configure)" 
+          fi
+
+      - name: Run shared iOS simulator tests
+        run: ./gradlew :shared:iosSimulatorArm64Test --console=plain
+
+      - name: Build iosApp for iOS Simulator (no code signing)
+        run: |
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package simulator app bundle
+        run: |
+          APP="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          echo "Built app: $APP"
+          test -n "$APP"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/iosApp-simulator.zip"
+          ls -lh "$RUNNER_TEMP/iosApp-simulator.zip"
+
+      - name: Upload simulator app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iosApp-simulator
+          path: ${{ runner.temp }}/iosApp-simulator.zip
+          if-no-files-found: error
+          retention-days: 7
