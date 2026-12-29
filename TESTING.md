@@ -63,13 +63,15 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 0 | `git push` initial commit `8f9a246` to public GitHub repo (deploy key) | github.com/joegarochoa/screenrecorder | PASS | agent | `main` created; local-only file + `local.properties` verified untracked |
 | 2026-12-29 | 0 | GitHub Actions run 52427794396 (`macos-15` ARM): `:shared:iosSimulatorArm64Test` + Xcode simulator build + artifact | GitHub ARM runner | PASS | agent (API-monitored) | All 8 steps success; artifact `iosApp-simulator` 13,347,186 bytes |
 | 2026-12-29 | 0 | GitHub Actions run 52428866937: same + boot/install/launch in CI simulator + screenshot | GitHub ARM runner | PASS | agent (API-monitored) | All steps success incl. `simctl launch`; screenshot artifact (24,373 bytes) uploaded. Agent visual inspection NOT_RUN: artifact download API returned 401 (auth required) — owner can view artifact on run page |
+| 2026-12-29 | 0 | GitHub Actions run 52432305318 (repo-screenshot automation trial) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Job cancelled while queued, no steps executed, no screenshot commit landed. Automation abandoned (also would bot-commit every run); owner visual confirmation below is the screenshot evidence |
+| 2026-12-29 | 0 | **Owner Phase 0 verdict** | CI screenshot artifact, run 52428866937 | PASS | owner | Owner reported seeing "Click me!" and replied PASS, accepting recorded limitations (real-iPad deferred, JDK deviation, local Intel iOS blocked/CI path) |
 
 ## 4. Phase checklists
 
 ### Phase 0 — Verify base project (current)
 
 - [x] Android app launches, template UI visible (Pixel_7 emulator, screenshot inspected by agent)
-- [x] iOS app launches in Xcode simulator, template UI — launched in CI ARM simulator (run 52428866937, `simctl launch` step success, screenshot artifact uploaded). Caveat: agent visual inspection of screenshot NOT_RUN (artifact download API 401); owner can view artifact on the run page. Local Intel build remains BLOCKED (Kotlin/Native host unsupported)
+- [x] iOS app launches in Xcode simulator, template UI — launched in CI ARM simulator (run 52428866937, `simctl launch` step success, screenshot artifact uploaded). Caveat: agent visual inspection NOT_RUN (artifact API 401; repo-screenshot retry cancelled in queue, abandoned); **owner visually confirmed "Click me!" and gave Phase 0 PASS on 2026-12-29**. Local Intel build remains BLOCKED (Kotlin/Native host unsupported)
 - [ ] Real iPad launch tested, or recorded `NOT_RUN` + reason — NOT_RUN by owner decision 2026-12-29: iPad is available but signing/device install is deferred; simulator CI only for now, revisit before Phase 3
 - [x] No Java-version error; Gradle JDKs confirmed and recorded in §1 (Temurin 17 system, Zulu 21 daemon/project; bundled JBR 25 unused)
 - [x] Versions in §1 confirmed; `README.md` updated with run instructions and status
