@@ -1,0 +1,252 @@
+package com.jogs.screenrecorder
+
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class RecorderControllerTest {
+
+    private fun assertFloatEquals(expected: Float, actual: Float) {
+        assertTrue(abs(expected - actual) < 0.001f, "expected $expected but was $actual")
+    }
+
+    private fun recordingController(engine: FakeRecorderEngine = FakeRecorderEngine()): RecorderController {
+        val c = RecorderController(engine)
+        c.pressStartStop()
+        repeat(RecorderController.COUNTDOWN_SECONDS) { c.tickOneSecond() }
+        return c
+    }
+
+    // --- Defaults and enable matrix ---
+
+    @Test
+    fun initialStateIsLockedIdleWithOnlyStartEnabled() {
+        val c = RecorderController()
+        assertEquals(RecorderPhase.IDLE, c.phase)
+        assertTrue(c.frameLocked)
+        assertEquals("Unlock", c.lockLabel)
+        assertEquals("Start", c.startStopLabel)
+        assertTrue(c.canToggleLock)
+        assertTrue(c.canPressStartStop)
+        assertFalse(c.canPressPauseResume)
+        assertFalse(c.canPressCut)
+    }
+
+    @Test
+    fun unlockingDisablesStartPauseAndCut() {
+        val engine = FakeRecorderEngine()
+        val c = recordingController(engine)
+        c.toggleLock()
+        assertEquals("Lock", c.lockLabel)
+        assertFalse(c.canPressStartStop)
+        assertFalse(c.canPressPauseResume)
+        assertFalse(c.canPressCut)
+        // Guarded no-ops even if invoked programmatically.
+        c.pressPauseResume()
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        assertEquals(0, engine.pauseCalls)
+        c.pressStartStop()
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        c.toggleLock()
+        assertTrue(c.canPressPauseResume)
+        assertTrue(c.canPressCut)
+    }
+
+    // --- Countdown / start / cancel ---
+
+    @Test
+    fun countdownRunsThreeSecondsThenRecordingStartsEngine() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        c.pressStartStop()
+        assertEquals(RecorderPhase.COUNTDOWN, c.phase)
+        assertEquals(3, c.countdownRemaining)
+        assertEquals("Cancel", c.startStopLabel)
+        c.tickOneSecond()
+        c.tickOneSecond()
+        assertEquals(RecorderPhase.COUNTDOWN, c.phase)
+        assertEquals(0, engine.startCalls)
+        c.tickOneSecond()
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        assertEquals(1, engine.startCalls)
+        assertEquals(0L, c.elapsedSeconds)
+    }
+
+    @Test
+    fun countdownCanBeCancelledWithoutStartingEngine() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        c.pressStartStop()
+        c.tickOneSecond()
+        c.pressStartStop()
+        assertEquals(RecorderPhase.IDLE, c.phase)
+        assertEquals(0, engine.startCalls)
+    }
+
+    // --- Recording / pause / resume / stop ---
+
+    @Test
+    fun elapsedAdvancesOnlyWhileRecording() {
+        val c = recordingController()
+        repeat(3) { c.tickOneSecond() }
+        assertEquals(3L, c.elapsedSeconds)
+        c.pressPauseResume()
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+        assertEquals("Resume", c.pauseResumeLabel)
+        repeat(3) { c.tickOneSecond() }
+        assertEquals(3L, c.elapsedSeconds, "pause freezes timer")
+    }
+
+    @Test
+    fun resumeIsInstantWithoutCountdown() {
+        val c = recordingController()
+        c.tickOneSecond()
+        c.pressPauseResume()
+        c.pressPauseResume()
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        assertEquals(1L, c.elapsedSeconds)
+    }
+
+    @Test
+    fun pauseInIdleIsNoOp() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        c.pressPauseResume()
+        assertEquals(RecorderPhase.IDLE, c.phase)
+        assertEquals(0, engine.pauseCalls)
+    }
+
+    @Test
+    fun stopFromPausedSavesFakeRecordingAndResets() {
+        val engine = FakeRecorderEngine()
+        val c = recordingController(engine)
+        repeat(5) { c.tickOneSecond() }
+        c.pressPauseResume()
+        c.pressStartStop()
+        assertEquals(RecorderPhase.IDLE, c.phase)
+        assertEquals(1, engine.stopCalls)
+        assertEquals(1, c.recordings.size)
+        assertEquals(5L, c.recordings[0].durationSeconds)
+        assertTrue(c.recordings[0].sizeBytes > 0)
+        assertEquals(0L, c.elapsedSeconds)
+    }
+
+    // --- Cut (fake preview in Phase 1) ---
+
+    @Test
+    fun cutOpensOnlyWhileRecordingAndAutoPauses() {
+        val c = recordingController()
+        repeat(45) { c.tickOneSecond() }
+        c.openCutPreview()
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+        assertTrue(c.showCutPreview)
+        assertEquals(15L to 45L, c.cutPreviewRange())
+        // Nothing cut on open:
+        assertEquals(45L, c.elapsedSeconds)
+        assertTrue(c.recordings.isEmpty())
+        c.cancelCutPreview()
+        assertFalse(c.showCutPreview)
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+        assertEquals(45L, c.elapsedSeconds)
+    }
+
+    @Test
+    fun cutConfirmIsFakeNoOpAndStaysPaused() {
+        val c = recordingController()
+        repeat(10) { c.tickOneSecond() }
+        c.openCutPreview()
+        c.confirmCutPreview()
+        assertFalse(c.showCutPreview)
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+        assertEquals(10L, c.elapsedSeconds)
+    }
+
+    @Test
+    fun cutInIdleOrPausedIsNoOp() {
+        val c = RecorderController()
+        c.openCutPreview()
+        assertFalse(c.showCutPreview)
+        val rec = recordingController()
+        rec.pressPauseResume()
+        rec.openCutPreview()
+        assertFalse(rec.showCutPreview)
+    }
+
+    // --- Frame editing guards + geometry ---
+
+    @Test
+    fun frameEditsAreNoOpsWhileLocked() {
+        val c = RecorderController()
+        val before = c.frame
+        c.moveFrameBy(100f, 100f, 1000f, 1000f)
+        c.resizeFrameBy(FrameHandle.RIGHT, 100f, 0f, 1000f, 1000f)
+        c.applyPreset(FramePreset.FULL, 1000f, 1000f)
+        c.snapFrame(1000f, 1000f)
+        assertEquals(before, c.frame)
+    }
+
+    @Test
+    fun formatElapsed() {
+        assertEquals("00:00:00", RecorderController.formatElapsed(0))
+        assertEquals("01:01:01", RecorderController.formatElapsed(3661))
+        assertEquals("00:00:45", RecorderController.formatElapsed(45))
+    }
+
+    @Test
+    fun moveClampsToScreen() {
+        val moved = FrameGeometry.move(CropFrame.DEFAULT, 10_000f, -10_000f, 1000f, 1000f)
+        assertFloatEquals(0.2f, moved.x) // 1 - width(0.8)
+        assertFloatEquals(0f, moved.y)
+    }
+
+    @Test
+    fun resizeRightAndLeftRespectMinimumSize() {
+        val shrunk = FrameGeometry.resize(CropFrame.DEFAULT, FrameHandle.RIGHT, -10_000f, 0f, 1000f, 1000f)
+        assertFloatEquals(160f / 1000f, shrunk.width)
+        val grown = FrameGeometry.resize(CropFrame.DEFAULT, FrameHandle.LEFT, -50f, 0f, 1000f, 1000f)
+        assertFloatEquals(0.05f, grown.x)
+        assertFloatEquals(0.85f, grown.width)
+    }
+
+    @Test
+    fun resizeCornerMovesBothAxes() {
+        val resized = FrameGeometry.resize(CropFrame.DEFAULT, FrameHandle.BOTTOM_RIGHT, 100f, 100f, 1000f, 1000f)
+        assertFloatEquals(0.9f, resized.width)
+        assertFloatEquals(0.7f, resized.height)
+        assertFloatEquals(0.1f, resized.x)
+        assertFloatEquals(0.2f, resized.y)
+    }
+
+    @Test
+    fun snapAttractsToEdgesWithin12Px() {
+        val nearLeft = FrameGeometry.snap(CropFrame(0.005f, 0.5f, 0.5f, 0.4f), 1000f, 1000f)
+        assertFloatEquals(0f, nearLeft.x)
+        val nearRight = FrameGeometry.snap(CropFrame(0.5f, 0.5f, 0.49f, 0.4f), 1000f, 1000f)
+        assertFloatEquals(0.51f, nearRight.x)
+    }
+
+    @Test
+    fun presetsFitAndCenter() {
+        val full = FrameGeometry.preset(FramePreset.FULL, 1000f, 1000f)
+        assertEquals(CropFrame(0f, 0f, 1f, 1f), full)
+        val wide = FrameGeometry.preset(FramePreset.RATIO_16_9, 1000f, 1000f)
+        assertFloatEquals(1f, wide.width)
+        assertFloatEquals(0.5625f, wide.height)
+        assertFloatEquals(0f, wide.x)
+        assertFloatEquals(0.21875f, wide.y)
+        val tall = FrameGeometry.preset(FramePreset.RATIO_9_16, 1000f, 1000f)
+        assertFloatEquals(0.5625f, tall.width)
+        assertFloatEquals(1f, tall.height)
+    }
+
+    @Test
+    fun sizeAndAspectLabels() {
+        val frame = FrameGeometry.preset(FramePreset.RATIO_16_9, 1600f, 1600f)
+        val (w, h) = FrameGeometry.sizePx(frame, 1600f, 1600f)
+        assertEquals(1600, w)
+        assertEquals(900, h)
+        assertEquals("16:9", FrameGeometry.aspectLabel(frame, 1600f, 1600f))
+    }
+}

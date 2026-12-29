@@ -65,6 +65,10 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 0 | GitHub Actions run 52428866937: same + boot/install/launch in CI simulator + screenshot | GitHub ARM runner | PASS | agent (API-monitored) | All steps success incl. `simctl launch`; screenshot artifact (24,373 bytes) uploaded. Agent visual inspection NOT_RUN: artifact download API returned 401 (auth required) — owner can view artifact on run page |
 | 2026-12-29 | 0 | GitHub Actions run 52432305318 (repo-screenshot automation trial) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Job cancelled while queued, no steps executed, no screenshot commit landed. Automation abandoned (also would bot-commit every run); owner visual confirmation below is the screenshot evidence |
 | 2026-12-29 | 0 | **Owner Phase 0 verdict** | CI screenshot artifact, run 52428866937 | PASS | owner | Owner reported seeing "Click me!" and replied PASS, accepting recorded limitations (real-iPad deferred, JDK deviation, local Intel iOS blocked/CI path) |
+| 2026-12-29 | 1 | `./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug` (CLI) | Intel Mac | PASS | agent | BUILD SUCCESSFUL; 21 tests total (19 new RecorderControllerTest + 2 template), 0 failures |
+| 2026-12-29 | 1 | Interactive emulator sequence: initial state, bar drag, Unlock matrix, frame body-drag, corner resize, presets, Start→countdown→recording, Pause→Resume, Cut dialog→Cancel, Stop saves | Pixel_7 AVD emulator (adb taps/swipes + screenshots inspected by agent) | PASS | agent | All transitions observed (see Phase 1 checklist below). Two layout bugs found+fixed during testing: control bar too wide for narrow screens (Cut clipped), frame geometry used full-window instead of padded content height (bottom handle unreachable) |
+| 2026-12-29 | 1 | Corner-resize retest after geometry fix (3 segmented drags) | Pixel_7 AVD emulator | PASS | agent | Frame label shrank 864×1321 → 750×1182 → 638×1047 → 543×931 |
+| 2026-12-29 | 1 | Countdown Cancel tap on emulator | Pixel_7 AVD emulator | NOT_RUN | agent | Cancel logic covered by unit test (`countdownCanBeCancelledWithoutStartingEngine`); emulator tap of Cancel not exercised — UI Cancel label seen in countdown screenshot |
 
 ## 4. Phase checklists
 
@@ -76,17 +80,28 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 - [x] No Java-version error; Gradle JDKs confirmed and recorded in §1 (Temurin 17 system, Zulu 21 daemon/project; bundled JBR 25 unused)
 - [x] Versions in §1 confirmed; `README.md` updated with run instructions and status
 
-### Phase 1+ (fill in when the phase is planned)
+### Phase 1 — Shared UI shell + state machine (implemented, CI pending)
 
-Copy the phase's PASS criteria from `PROJECT.md` here as checkboxes
-before coding, then tick only with observed evidence:
+Manual test script (fresh install, Android emulator or device; iOS via CI simulator launch screenshot for compile/launch only):
+1. App opens LOCKED: button shows "Unlock", Start enabled, Pause/Cut disabled, timer 00:00:00.
+2. Tap **Unlock**: label becomes "Lock", Start/Pause/Cut disabled (grey), frame border changes color, 8 handles + presets (Full/16:9/9:16/1:1/4:3) appear, size label shows dimensions + aspect.
+3. While unlocked: drag frame body (moves, clamped), drag a corner/edge handle (resizes, min 160×90), tap a preset (frame reshapes), drag the ≡ bar handle (whole bar moves, clamped on screen).
+4. Tap **Lock**: handles/presets hide, Start re-enabled.
+5. Tap **Start**: large 3-2-1 countdown (tap overlay or Cancel to abort — abort exercised by unit test; emulator tap NOT_RUN, see log).
+6. After countdown: red dot + timer counting, button shows Stop, Pause enabled.
+7. Tap **Pause**: timer freezes, button shows Resume. Tap **Resume**: instant recording again, no countdown.
+8. Tap **Cut** (only while recording): preview dialog opens, recording auto-pauses, "Nothing is cut yet", range = last 30 s of elapsed. **Cancel**: dialog closes, still paused, nothing deleted.
+9. Tap **Stop**: back to Start, saved-list line shows fake recording duration + size.
 
-- [ ] _(Phase 1: state-machine unit tests pass; frame drag/resize works; other buttons disabled while frame unlocked — manual test script results recorded here)_
+Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
+- [x] Steps 1–9 exercised as above (screenshots + UI dumps inspected); step 5 abort is unit-test-only (NOT_RUN on emulator)
+- [x] State-machine/geometry unit tests pass (19 new tests in `RecorderControllerTest`)
+- [ ] ARM CI run for final Phase 1 code (iOS tests + Xcode build + simulator launch) — pending at time of writing; evidence row added after run
 
 ## 5. Known testing limits
 
 - iOS simulator cannot prove ReplayKit Broadcast Extension recording;
-  Phases 3–5 require a real iPad and are `NOT_RUN` until then.
+  Phases 2–4 require a real iPad and are `NOT_RUN` until then.
 - Protected/DRM content records as black frames on iOS — expected,
   not a defect (`PROJECT.md` §2).
 - Pause/resume/cut correctness (no gaps, continuous timestamps,
