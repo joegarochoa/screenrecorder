@@ -69,6 +69,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 1 | Interactive emulator sequence: initial state, bar drag, Unlock matrix, frame body-drag, corner resize, presets, Start→countdown→recording, Pause→Resume, Cut dialog→Cancel, Stop saves | Pixel_7 AVD emulator (adb taps/swipes + screenshots inspected by agent) | PASS | agent | All transitions observed (see Phase 1 checklist below). Two layout bugs found+fixed during testing: control bar too wide for narrow screens (Cut clipped), frame geometry used full-window instead of padded content height (bottom handle unreachable) |
 | 2026-12-29 | 1 | Corner-resize retest after geometry fix (3 segmented drags) | Pixel_7 AVD emulator | PASS | agent | Frame label shrank 864×1321 → 750×1182 → 638×1047 → 543×931 |
 | 2026-12-29 | 1 | Countdown Cancel tap on emulator | Pixel_7 AVD emulator | NOT_RUN | agent | Cancel logic covered by unit test (`countdownCanBeCancelledWithoutStartingEngine`); emulator tap of Cancel not exercised — UI Cancel label seen in countdown screenshot |
+| 2026-12-29 | 1 | GitHub Actions run 52439341970 (`macos-15` ARM, commit `721da78`): iOS tests + Xcode build + simulator launch + screenshot | GitHub ARM runner | PASS | agent (API-monitored) | All steps success; artifacts `iosApp-simulator` (13,638,775 B) + `iosApp-simulator-launch-screenshot` (109,841 B). Agent visual inspection NOT_RUN (artifact API 401) — owner visual check at Phase 1 gate |
 
 ## 4. Phase checklists
 
@@ -96,7 +97,7 @@ Manual test script (fresh install, Android emulator or device; iOS via CI simula
 Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] Steps 1–9 exercised as above (screenshots + UI dumps inspected); step 5 abort is unit-test-only (NOT_RUN on emulator)
 - [x] State-machine/geometry unit tests pass (19 new tests in `RecorderControllerTest`)
-- [ ] ARM CI run for final Phase 1 code (iOS tests + Xcode build + simulator launch) — pending at time of writing; evidence row added after run
+- [x] ARM CI run for final Phase 1 code (run 52439341970, success — iOS tests, Xcode build, simulator launch; screenshot artifact for owner visual check at gate)
 
 ## 5. Known testing limits
 
