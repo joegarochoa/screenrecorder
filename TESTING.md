@@ -71,6 +71,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 1 | Countdown Cancel tap on emulator | Pixel_7 AVD emulator | NOT_RUN | agent | Cancel logic covered by unit test (`countdownCanBeCancelledWithoutStartingEngine`); emulator tap of Cancel not exercised — UI Cancel label seen in countdown screenshot |
 | 2026-12-29 | 1 | GitHub Actions run 52439341970 (`macos-15` ARM, commit `721da78`): iOS tests + Xcode build + simulator launch + screenshot | GitHub ARM runner | PASS | agent (API-monitored) | All steps success; artifacts `iosApp-simulator` (13,638,775 B) + `iosApp-simulator-launch-screenshot` (109,841 B). Agent visual inspection NOT_RUN (artifact API 401) — owner visual check at Phase 1 gate |
 | 2026-12-29 | 1 | **Owner Phase 1 verdict + Phase 2 signing decision** | — | PASS | owner | Owner replied "pass and go for free": Phase 1 PASS accepted; Phase 2 signing path = free (no paid Apple Developer Program for now). Limitation recorded: free Personal Team profiles commonly fail App Groups capability, so real-iPad/App Group PASS likely requires paid enrollment later (Phase 2 split 2A free skeleton / 2B paid device verification) |
+| 2026-12-29 | 2A | GitHub Actions run 52454188048 (commit `49ad9fc`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Job cancelled while queued (~15 min, no steps executed, no artifacts) — runner capacity, not a code failure. Rerun triggered by the docs commit recording this row |
 
 ## 4. Phase checklists
 
@@ -99,6 +100,17 @@ Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] Steps 1–9 exercised as above (screenshots + UI dumps inspected); step 5 abort is unit-test-only (NOT_RUN on emulator)
 - [x] State-machine/geometry unit tests pass (19 new tests in `RecorderControllerTest`)
 - [x] ARM CI run for final Phase 1 code (run 52439341970, success — iOS tests, Xcode build, simulator launch; screenshot artifact for owner visual check at gate)
+
+### Phase 2A — Broadcast Extension skeleton, free signing (implemented, CI rerun pending)
+
+- [x] Main `BroadcastUploadExtension` target present in project (added modeled on Xcode-generated SetupUI target; `xcodebuild -list` locally shows iosApp + both extensions, settings resolve team/bundle/Info.plist)
+- [x] `SampleHandler.swift` implemented (video passthrough segment writer, status file; audio deferred to Phase 4 encode pipeline)
+- [x] Picker bridge in app (`RPSystemBroadcastPickerView`, preferred extension = main target bundle ID, microphone hidden Phase 2A)
+- [x] Swift syntax parse passes locally for all three Swift files; no duplicate object IDs in pbxproj
+- [ ] ARM CI run success for commit `49ad9fc` code (run 52454188048 cancelled in queue — rerun in progress via the commit recording this)
+- [ ] CI artifact contains both `.appex` bundles (new workflow verify step)
+- [ ] Owner visual: CI launch screenshot shows picker button (artifact on the successful run page)
+- [ ] Real-iPad recording — NOT_RUN/deferred to Phase 2B (paid App Group provisioning + signing decision revisit)
 
 ## 5. Known testing limits
 
