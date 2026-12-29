@@ -70,7 +70,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 
 - [x] Android app launches, template UI visible (Pixel_7 emulator, screenshot inspected by agent)
 - [x] iOS app launches in Xcode simulator, template UI — launched in CI ARM simulator (run 52428866937, `simctl launch` step success, screenshot artifact uploaded). Caveat: agent visual inspection of screenshot NOT_RUN (artifact download API 401); owner can view artifact on the run page. Local Intel build remains BLOCKED (Kotlin/Native host unsupported)
-- [ ] Real iPad launch tested, or recorded `NOT_RUN` + reason — NOT_RUN: no paired device (2026-12-29)
+- [ ] Real iPad launch tested, or recorded `NOT_RUN` + reason — NOT_RUN by owner decision 2026-12-29: iPad is available but signing/device install is deferred; simulator CI only for now, revisit before Phase 3
 - [x] No Java-version error; Gradle JDKs confirmed and recorded in §1 (Temurin 17 system, Zulu 21 daemon/project; bundled JBR 25 unused)
 - [x] Versions in §1 confirmed; `README.md` updated with run instructions and status
 

@@ -29,7 +29,7 @@ on the Apple-Silicon host.
 | `:androidApp:assembleDebug` + `:shared:testAndroidHostTest` | PASS (agent CLI run, BUILD SUCCESSFUL) |
 | Android app launch, template UI | PASS (Pixel_7 emulator; install + cold launch + screenshot verified) |
 | iOS build + simulator launch (GitHub ARM CI) | PASS — runs [52427794396](https://github.com/joegarochoa/screenrecorder/actions/runs/52427794396), [52428866937](https://github.com/joegarochoa/screenrecorder/actions/runs/52428866937); local Intel build still BLOCKED, see below |
-| Real iPad launch | NOT_RUN (no paired device found) |
+| Real iPad launch | NOT_RUN — deferred by owner decision (2026-12-29); simulator CI only until signing path is chosen before Phase 3 |
 
 ### iOS blocker on this Mac (root cause, observed 2026-12-29)
 
