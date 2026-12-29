@@ -70,6 +70,15 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Verify broadcast extensions embedded in app bundle
+        run: |
+          APP="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          echo "App bundle: $APP"
+          find "$APP/PlugIns" -maxdepth 1 -name '*.appex' -print
+          test -d "$APP/PlugIns/BroadcastUploadExtension.appex"
+          test -d "$APP/PlugIns/BroadcastUploadExtensionSetupUI.appex"
+
       - name: Launch app in iOS Simulator and capture screenshot
         run: |
           SIM_UDID="$(xcrun simctl list devices available | sed -n 's/.*iPhone[^)]* (\([0-9A-F-]\{36\}\)) (Shutdown).*/\1/p' | head -1)"
