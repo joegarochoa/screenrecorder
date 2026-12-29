@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: ios-build-${{ github.ref }}
@@ -61,6 +62,7 @@ jobs:
         run: ./gradlew :shared:iosSimulatorArm64Test --console=plain
 
       - name: Build iosApp for iOS Simulator (no code signing)
+        id: build-ios
         run: |
           xcodebuild \
             -project iosApp/iosApp.xcodeproj \
@@ -68,7 +70,21 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Report build failure diagnostics as an issue
+        if: failure() && steps.build-ios.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "## CI build diagnostics"
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo '```text'
+            grep -E "error:|FAILURE:|What went wrong|Execution failed|BUILD FAILED|Task .* FAILED" "$RUNNER_TEMP/xcodebuild.log" | head -120
+            echo '```'
+          } > "$RUNNER_TEMP/diagnostic.md"
+          gh issue create --repo "${{ github.repository }}" --title "CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md"
 
       - name: Verify broadcast extensions embedded in app bundle
         run: |
