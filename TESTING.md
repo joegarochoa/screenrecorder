@@ -70,6 +70,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 1 | Corner-resize retest after geometry fix (3 segmented drags) | Pixel_7 AVD emulator | PASS | agent | Frame label shrank 864×1321 → 750×1182 → 638×1047 → 543×931 |
 | 2026-12-29 | 1 | Countdown Cancel tap on emulator | Pixel_7 AVD emulator | NOT_RUN | agent | Cancel logic covered by unit test (`countdownCanBeCancelledWithoutStartingEngine`); emulator tap of Cancel not exercised — UI Cancel label seen in countdown screenshot |
 | 2026-12-29 | 1 | GitHub Actions run 52439341970 (`macos-15` ARM, commit `721da78`): iOS tests + Xcode build + simulator launch + screenshot | GitHub ARM runner | PASS | agent (API-monitored) | All steps success; artifacts `iosApp-simulator` (13,638,775 B) + `iosApp-simulator-launch-screenshot` (109,841 B). Agent visual inspection NOT_RUN (artifact API 401) — owner visual check at Phase 1 gate |
+| 2026-12-29 | 1 | **Owner Phase 1 verdict + Phase 2 signing decision** | — | PASS | owner | Owner replied "pass and go for free": Phase 1 PASS accepted; Phase 2 signing path = free (no paid Apple Developer Program for now). Limitation recorded: free Personal Team profiles commonly fail App Groups capability, so real-iPad/App Group PASS likely requires paid enrollment later (Phase 2 split 2A free skeleton / 2B paid device verification) |
 
 ## 4. Phase checklists
 
@@ -81,7 +82,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 - [x] No Java-version error; Gradle JDKs confirmed and recorded in §1 (Temurin 17 system, Zulu 21 daemon/project; bundled JBR 25 unused)
 - [x] Versions in §1 confirmed; `README.md` updated with run instructions and status
 
-### Phase 1 — Shared UI shell + state machine (implemented, CI pending)
+### Phase 1 — Shared UI shell + state machine (owner PASS 2026-12-29)
 
 Manual test script (fresh install, Android emulator or device; iOS via CI simulator launch screenshot for compile/launch only):
 1. App opens LOCKED: button shows "Unlock", Start enabled, Pause/Cut disabled, timer 00:00:00.

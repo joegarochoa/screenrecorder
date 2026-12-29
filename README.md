@@ -31,7 +31,8 @@ on the Apple-Silicon host.
 | iOS build + simulator launch (GitHub ARM CI) | PASS — runs [52427794396](https://github.com/joegarochoa/screenrecorder/actions/runs/52427794396), [52428866937](https://github.com/joegarochoa/screenrecorder/actions/runs/52428866937); local Intel build still BLOCKED, see below |
 | Real iPad launch | NOT_RUN — deferred by owner decision (2026-12-29); simulator CI only until signing path is chosen before Phase 3 |
 | **Phase 0 owner verdict** | **PASS (2026-12-29)** — owner visually confirmed "Click me!" on CI launch screenshot; limitations above accepted |
-| Phase 1 shared UI shell | Implemented (movable bar/frame, lock matrix, countdown, fake engine); local unit + emulator PASS, ARM CI run 52439341970 PASS (owner screenshot visual check pending at gate) |
+| Phase 1 shared UI shell | **PASS (owner, 2026-12-29)** — movable bar/frame, lock matrix, countdown, fake engine; unit + emulator + ARM CI run 52439341970 PASS (agent screenshot visual NOT_RUN, artifact API 401) |
+| Phase 2 signing path | Free (owner decision 2026-12-29): no paid Apple Developer Program for now; App Group/real-iPad verification likely needs paid enrollment later |
 
 ### iOS blocker on this Mac (root cause, observed 2026-12-29)
 
