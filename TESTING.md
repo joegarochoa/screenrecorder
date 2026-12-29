@@ -74,6 +74,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 2A | GitHub Actions run 52454188048 (commit `49ad9fc`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Job cancelled while queued (~15 min, no steps executed, no artifacts) — runner capacity, not a code failure. Rerun triggered by the docs commit recording this row |
 | 2026-12-29 | 2A | GitHub Actions run 52456900469 (commit `413969a`, rerun) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Again cancelled while queued (~15 min, no steps executed) — `macos-15` runner capacity. Not a code failure |
 | 2026-12-29 | 2A | Local cross-compile of both extension targets (`xcodebuild -target … -sdk iphoneos`, unsigned) | Intel Mac, Xcode 16.4 | PASS | agent | Both **BUILD SUCCEEDED** for arm64 device after fixing one Swift error (`kCMSampleBufferAttachmentKey_NotSync` not in Swift scope → dictionary key check). App-target compile still requires ARM CI (Kotlin framework, Intel host unsupported) |
+| 2026-12-29 | 2A | GitHub Actions run 52459599713 (commit `fef8262`, `macos-15`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Third consecutive queue cancellation (~15 min queued, no steps). Workflow runner switched to `macos-latest` (macos-26 ARM pool) and rerun triggered by this commit |
 
 ## 4. Phase checklists
 
@@ -110,7 +111,7 @@ Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] Picker bridge in app (`RPSystemBroadcastPickerView`, preferred extension = main target bundle ID, microphone hidden Phase 2A)
 - [x] Swift syntax parse passes locally for all three Swift files; no duplicate object IDs in pbxproj
 - [x] Local cross-compile of both extension targets for iOS device (arm64, unsigned) — BUILD SUCCEEDED on Intel Xcode after the NotSync-key fix
-- [ ] ARM CI run success for Phase 2A code (runs 52454188048 + 52456900469 both cancelled while queued, no steps ran — rerun triggered by the commit recording this)
+- [ ] ARM CI run success for Phase 2A code (runs 52454188048 + 52456900469 + 52459599713 all cancelled while queued on `macos-15`, no steps ran — runner switched to `macos-latest`, rerun triggered by the commit recording this)
 - [ ] CI artifact contains both `.appex` bundles (new workflow verify step)
 - [ ] Owner visual: CI launch screenshot shows picker button (artifact on the successful run page)
 - [ ] Real-iPad recording — NOT_RUN/deferred to Phase 2B (paid App Group provisioning + signing decision revisit)
