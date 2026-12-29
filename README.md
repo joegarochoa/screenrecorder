@@ -28,7 +28,7 @@ on the Apple-Silicon host.
 | Gradle sync (AGP 9.3.1 → 9.4.1) | PASS (owner, Android Studio) |
 | `:androidApp:assembleDebug` + `:shared:testAndroidHostTest` | PASS (agent CLI run, BUILD SUCCESSFUL) |
 | Android app launch, template UI | PASS (Pixel_7 emulator; install + cold launch + screenshot verified) |
-| iOS app build/launch on this Mac | **BLOCKED — environment, see below** |
+| iOS build + simulator launch (GitHub ARM CI) | PASS — runs [52427794396](https://github.com/joegarochoa/screenrecorder/actions/runs/52427794396), [52428866937](https://github.com/joegarochoa/screenrecorder/actions/runs/52428866937); local Intel build still BLOCKED, see below |
 | Real iPad launch | NOT_RUN (no paired device found) |
 
 ### iOS blocker on this Mac (root cause, observed 2026-12-29)
@@ -48,11 +48,12 @@ Owner decision (2026-12-29, superseding an earlier Apple-Silicon-Mac
 choice — no physical ARM Mac is available): iOS compilation runs on
 GitHub Actions ARM macOS runners (`macos-15`) from a **public** repo
 (free standard runners), via `.github/workflows/ios-build.yml`;
-this Intel Mac remains the workstation/editor. Local git repo and
-workflow are prepared (initial commit); creating the public repo and
-adding this Mac's deploy key are pending, then push + first CI run
-will verify. Until that CI run passes, Phase 0 remains BLOCKED
-overall. Details and evidence: `TESTING.md`.
+this Intel Mac remains the workstation/editor. Public repo created
+and pushed (deploy key); ARM CI runs 52427794396 and 52428866937
+both succeeded — iOS tests executed, Xcode simulator build,
+simulator launch, and screenshot artifact. Remaining Phase 0 limits:
+real-iPad launch NOT_RUN (no device paired), screenshot visual check
+by owner on the run page. Details and evidence: `TESTING.md`.
 
 ## Observed environment (2026-12-29)
 
@@ -88,9 +89,10 @@ start `com.jogs.screenrecorder/.MainActivity`.
 ## Run iOS
 
 1. Open `iosApp/` in Xcode 16.4 and select the `iosApp` scheme.
-2. Simulator/device builds currently stop in the “Compile Kotlin
-   Framework” script phase on this Intel Mac (blocker above) — this
-   is the known environment issue, not an application-code error.
+2. On this Intel Mac, local simulator/device builds still stop in
+   the “Compile Kotlin Framework” script phase (blocker above) —
+   use the GitHub Actions ARM workflow for iOS compile/launch
+   verification; artifacts (app + launch screenshot) are on each run.
 3. Before real-device runs: set `TEAM_ID` in
    `iosApp/Configuration/Config.xcconfig`, sign in with your Apple
    ID in Xcode Settings → Accounts, and trust/pair the device.
