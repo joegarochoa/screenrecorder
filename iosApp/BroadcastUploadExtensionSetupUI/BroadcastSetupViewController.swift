@@ -9,13 +9,6 @@ import ReplayKit
 
 class BroadcastSetupViewController: UIViewController {
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        // Phase 2A skeleton: no custom setup UI — finish setup immediately
-        // so the broadcast can start. A real setup screen is future work.
-        userDidFinishSetup()
-    }
-
     // Call this method when the user has finished interacting with the view controller and a broadcast stream can start
     func userDidFinishSetup() {
         // URL of the resource where broadcast can be viewed that will be returned to the application

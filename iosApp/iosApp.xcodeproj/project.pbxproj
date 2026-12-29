@@ -7,27 +7,26 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		ACB00B6B30E3697700DC3C10 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6030E3697700DC3C10 /* ReplayKit.framework */; };
-		ACB00B6D30E3697700DC3C10 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6C30E3697700DC3C10 /* UIKit.framework */; };
-		ACB00B7430E3697700DC3C10 /* BroadcastUploadExtensionSetupUI.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ACB00B6A30E3697700DC3C10 /* BroadcastUploadExtensionSetupUI.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		89D0ABD1EF804EB18EBD9544 /* BroadcastUploadExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 92AEEEFEFA8346C48CEC4C5F /* BroadcastUploadExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		286572519B364F7CA56EB883 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6030E3697700DC3C10 /* ReplayKit.framework */; };
-		8BE49789DE744137A06A35EF /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6C30E3697700DC3C10 /* UIKit.framework */; };
+		ACB00BC030E39AA900DC3C10 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6030E3697700DC3C10 /* ReplayKit.framework */; };
+		ACB00BCA30E39AAA00DC3C10 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6030E3697700DC3C10 /* ReplayKit.framework */; };
+		ACB00BCB30E39AAA00DC3C10 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6C30E3697700DC3C10 /* UIKit.framework */; };
+		ACB00BD230E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ACB00BC930E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		ACB00BD530E39AAA00DC3C10 /* BroadcastUploadExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ACB00BBF30E39AA900DC3C10 /* BroadcastUploadExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		ACB00B7230E3697700DC3C10 /* PBXContainerItemProxy */ = {
+		ACB00BD030E39AAA00DC3C10 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 71966FD9A277934BC27DDBB6 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = ACB00B6930E3697700DC3C10;
+			remoteGlobalIDString = ACB00BC830E39AAA00DC3C10;
 			remoteInfo = BroadcastUploadExtensionSetupUI;
 		};
-		5CF86770584D489297715086 /* PBXContainerItemProxy */ = {
+		ACB00BD330E39AAA00DC3C10 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 71966FD9A277934BC27DDBB6 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 026687E938584A0E894E7507;
+			remoteGlobalIDString = ACB00BBE30E39AA900DC3C10;
 			remoteInfo = BroadcastUploadExtension;
 		};
 /* End PBXContainerItemProxy section */
@@ -39,8 +38,8 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				ACB00B7430E3697700DC3C10 /* BroadcastUploadExtensionSetupUI.appex in Embed Foundation Extensions */,
-				89D0ABD1EF804EB18EBD9544 /* BroadcastUploadExtension.appex in Embed Foundation Extensions */,
+				ACB00BD230E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex in Embed Foundation Extensions */,
+				ACB00BD530E39AAA00DC3C10 /* BroadcastUploadExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -49,19 +48,26 @@
 
 /* Begin PBXFileReference section */
 		ACB00B6030E3697700DC3C10 /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
-		ACB00B6A30E3697700DC3C10 /* BroadcastUploadExtensionSetupUI.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BroadcastUploadExtensionSetupUI.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		ACB00B6C30E3697700DC3C10 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		ACB00BBF30E39AA900DC3C10 /* BroadcastUploadExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BroadcastUploadExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		ACB00BC930E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BroadcastUploadExtensionSetupUI.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10AA3B34E6FD5B687A4A82F /* ScreenRecorder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScreenRecorder.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		92AEEEFEFA8346C48CEC4C5F /* BroadcastUploadExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BroadcastUploadExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		ACB00B7B30E3697700DC3C10 /* Exceptions for "BroadcastUploadExtensionSetupUI" folder in "BroadcastUploadExtensionSetupUI" target */ = {
+		ACB00BD930E39AAA00DC3C10 /* Exceptions for "BroadcastUploadExtensionSetupUI" folder in "BroadcastUploadExtensionSetupUI" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = ACB00B6930E3697700DC3C10 /* BroadcastUploadExtensionSetupUI */;
+			target = ACB00BC830E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */;
+		};
+		ACB00BDD30E39AAA00DC3C10 /* Exceptions for "BroadcastUploadExtension" folder in "BroadcastUploadExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = ACB00BBE30E39AA900DC3C10 /* BroadcastUploadExtension */;
 		};
 		F3C6BCBFE38BD1369B15C1AE /* Exceptions for "iosApp" folder in "iosApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -69,13 +75,6 @@
 				Info.plist,
 			);
 			target = FFD19EE07E3498932829F5EC /* iosApp */;
-		};
-		72BD5606CB6C42A99091AFF7 /* Exceptions for "BroadcastUploadExtension" folder in "BroadcastUploadExtension" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 026687E938584A0E894E7507 /* BroadcastUploadExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -87,16 +86,26 @@
 		};
 		ACB00B6230E3697700DC3C10 /* BroadcastUploadExtension */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				72BD5606CB6C42A99091AFF7 /* Exceptions for "BroadcastUploadExtension" folder in "BroadcastUploadExtension" target */,
-			);
 			path = BroadcastUploadExtension;
 			sourceTree = "<group>";
 		};
 		ACB00B6E30E3697700DC3C10 /* BroadcastUploadExtensionSetupUI */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BroadcastUploadExtensionSetupUI;
+			sourceTree = "<group>";
+		};
+		ACB00BC130E39AA900DC3C10 /* BroadcastUploadExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				ACB00B7B30E3697700DC3C10 /* Exceptions for "BroadcastUploadExtensionSetupUI" folder in "BroadcastUploadExtensionSetupUI" target */,
+				ACB00BDD30E39AAA00DC3C10 /* Exceptions for "BroadcastUploadExtension" folder in "BroadcastUploadExtension" target */,
+			);
+			path = BroadcastUploadExtension;
+			sourceTree = "<group>";
+		};
+		ACB00BCC30E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				ACB00BD930E39AAA00DC3C10 /* Exceptions for "BroadcastUploadExtensionSetupUI" folder in "BroadcastUploadExtensionSetupUI" target */,
 			);
 			path = BroadcastUploadExtensionSetupUI;
 			sourceTree = "<group>";
@@ -119,21 +128,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		ACB00B6730E3697700DC3C10 /* Frameworks */ = {
+		ACB00BBC30E39AA900DC3C10 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				ACB00B6B30E3697700DC3C10 /* ReplayKit.framework in Frameworks */,
-				ACB00B6D30E3697700DC3C10 /* UIKit.framework in Frameworks */,
+				ACB00BC030E39AA900DC3C10 /* ReplayKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		DC3CF1CE28B647C1ADDE06CE /* Frameworks */ = {
+		ACB00BC630E39AAA00DC3C10 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				286572519B364F7CA56EB883 /* ReplayKit.framework in Frameworks */,
-				8BE49789DE744137A06A35EF /* UIKit.framework in Frameworks */,
+				ACB00BCA30E39AAA00DC3C10 /* ReplayKit.framework in Frameworks */,
+				ACB00BCB30E39AAA00DC3C10 /* UIKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -144,8 +152,8 @@
 			isa = PBXGroup;
 			children = (
 				B10AA3B34E6FD5B687A4A82F /* ScreenRecorder.app */,
-				ACB00B6A30E3697700DC3C10 /* BroadcastUploadExtensionSetupUI.appex */,
-				92AEEEFEFA8346C48CEC4C5F /* BroadcastUploadExtension.appex */,
+				ACB00BBF30E39AA900DC3C10 /* BroadcastUploadExtension.appex */,
+				ACB00BC930E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -166,6 +174,8 @@
 				F764FF9DEFA713953309BE63 /* iosApp */,
 				ACB00B6230E3697700DC3C10 /* BroadcastUploadExtension */,
 				ACB00B6E30E3697700DC3C10 /* BroadcastUploadExtensionSetupUI */,
+				ACB00BC130E39AA900DC3C10 /* BroadcastUploadExtension */,
+				ACB00BCC30E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */,
 				ACB00B5F30E3697700DC3C10 /* Frameworks */,
 				61B6D12B2139E902FFB579CA /* Products */,
 			);
@@ -174,26 +184,48 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		ACB00B6930E3697700DC3C10 /* BroadcastUploadExtensionSetupUI */ = {
+		ACB00BBE30E39AA900DC3C10 /* BroadcastUploadExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = ACB00B7830E3697700DC3C10 /* Build configuration list for PBXNativeTarget "BroadcastUploadExtensionSetupUI" */;
+			buildConfigurationList = ACB00BDA30E39AAA00DC3C10 /* Build configuration list for PBXNativeTarget "BroadcastUploadExtension" */;
 			buildPhases = (
-				ACB00B6630E3697700DC3C10 /* Sources */,
-				ACB00B6730E3697700DC3C10 /* Frameworks */,
-				ACB00B6830E3697700DC3C10 /* Resources */,
+				ACB00BBB30E39AA900DC3C10 /* Sources */,
+				ACB00BBC30E39AA900DC3C10 /* Frameworks */,
+				ACB00BBD30E39AA900DC3C10 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				ACB00B6E30E3697700DC3C10 /* BroadcastUploadExtensionSetupUI */,
+				ACB00BC130E39AA900DC3C10 /* BroadcastUploadExtension */,
+			);
+			name = BroadcastUploadExtension;
+			packageProductDependencies = (
+			);
+			productName = BroadcastUploadExtension;
+			productReference = ACB00BBF30E39AA900DC3C10 /* BroadcastUploadExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		ACB00BC830E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ACB00BD630E39AAA00DC3C10 /* Build configuration list for PBXNativeTarget "BroadcastUploadExtensionSetupUI" */;
+			buildPhases = (
+				ACB00BC530E39AAA00DC3C10 /* Sources */,
+				ACB00BC630E39AAA00DC3C10 /* Frameworks */,
+				ACB00BC730E39AAA00DC3C10 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				ACB00BCC30E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */,
 			);
 			name = BroadcastUploadExtensionSetupUI;
 			packageProductDependencies = (
 			);
 			productName = BroadcastUploadExtensionSetupUI;
-			productReference = ACB00B6A30E3697700DC3C10 /* BroadcastUploadExtensionSetupUI.appex */;
+			productReference = ACB00BC930E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		FFD19EE07E3498932829F5EC /* iosApp */ = {
@@ -209,8 +241,8 @@
 			buildRules = (
 			);
 			dependencies = (
-				ACB00B7330E3697700DC3C10 /* PBXTargetDependency */,
-				606E44F1A8A940689C138EEC /* PBXTargetDependency */,
+				ACB00BD130E39AAA00DC3C10 /* PBXTargetDependency */,
+				ACB00BD430E39AAA00DC3C10 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F764FF9DEFA713953309BE63 /* iosApp */,
@@ -222,28 +254,6 @@
 			productReference = B10AA3B34E6FD5B687A4A82F /* ScreenRecorder.app */;
 			productType = "com.apple.product-type.application";
 		};
-		026687E938584A0E894E7507 /* BroadcastUploadExtension */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 3F2585C5FD9A41D2921F951B /* Build configuration list for PBXNativeTarget "BroadcastUploadExtension" */;
-			buildPhases = (
-				29ADBBF0849F4476A684A6B9 /* Sources */,
-				DC3CF1CE28B647C1ADDE06CE /* Frameworks */,
-				97B5535D1B7D42BE92EA3207 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				ACB00B6230E3697700DC3C10 /* BroadcastUploadExtension */,
-			);
-			name = BroadcastUploadExtension;
-			packageProductDependencies = (
-			);
-			productName = BroadcastUploadExtension;
-			productReference = 92AEEEFEFA8346C48CEC4C5F /* BroadcastUploadExtension.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -254,10 +264,10 @@
 				LastSwiftUpdateCheck = 1640;
 				LastUpgradeCheck = 1640;
 				TargetAttributes = {
-					ACB00B6930E3697700DC3C10 = {
+					ACB00BBE30E39AA900DC3C10 = {
 						CreatedOnToolsVersion = 16.4;
 					};
-					026687E938584A0E894E7507 = {
+					ACB00BC830E39AAA00DC3C10 = {
 						CreatedOnToolsVersion = 16.4;
 					};
 					FFD19EE07E3498932829F5EC = {
@@ -280,8 +290,8 @@
 			projectRoot = "";
 			targets = (
 				FFD19EE07E3498932829F5EC /* iosApp */,
-				ACB00B6930E3697700DC3C10 /* BroadcastUploadExtensionSetupUI */,
-				026687E938584A0E894E7507 /* BroadcastUploadExtension */,
+				ACB00BBE30E39AA900DC3C10 /* BroadcastUploadExtension */,
+				ACB00BC830E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */,
 			);
 		};
 /* End PBXProject section */
@@ -294,14 +304,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		ACB00B6830E3697700DC3C10 /* Resources */ = {
+		ACB00BBD30E39AA900DC3C10 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		97B5535D1B7D42BE92EA3207 /* Resources */ = {
+		ACB00BC730E39AAA00DC3C10 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -333,7 +343,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		ACB00B6630E3697700DC3C10 /* Sources */ = {
+		ACB00BBB30E39AA900DC3C10 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ACB00BC530E39AAA00DC3C10 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -347,25 +364,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		29ADBBF0849F4476A684A6B9 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		ACB00B7330E3697700DC3C10 /* PBXTargetDependency */ = {
+		ACB00BD130E39AAA00DC3C10 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = ACB00B6930E3697700DC3C10 /* BroadcastUploadExtensionSetupUI */;
-			targetProxy = ACB00B7230E3697700DC3C10 /* PBXContainerItemProxy */;
+			target = ACB00BC830E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */;
+			targetProxy = ACB00BD030E39AAA00DC3C10 /* PBXContainerItemProxy */;
 		};
-		606E44F1A8A940689C138EEC /* PBXTargetDependency */ = {
+		ACB00BD430E39AAA00DC3C10 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 026687E938584A0E894E7507 /* BroadcastUploadExtension */;
-			targetProxy = 5CF86770584D489297715086 /* PBXContainerItemProxy */;
+			target = ACB00BBE30E39AA900DC3C10 /* BroadcastUploadExtension */;
+			targetProxy = ACB00BD330E39AAA00DC3C10 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -433,7 +443,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = GHNW4G59L5;
+				DEVELOPMENT_TEAM = 3X7Y747STH;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -481,13 +491,12 @@
 			};
 			name = Release;
 		};
-		ACB00B7930E3697700DC3C10 /* Debug */ = {
+		ACB00BD730E39AAA00DC3C10 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = GHNW4G59L5;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = BroadcastUploadExtensionSetupUI/Info.plist;
@@ -509,13 +518,12 @@
 			};
 			name = Debug;
 		};
-		ACB00B7A30E3697700DC3C10 /* Release */ = {
+		ACB00BD830E39AAA00DC3C10 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = GHNW4G59L5;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = BroadcastUploadExtensionSetupUI/Info.plist;
@@ -529,6 +537,60 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtensionSetupUI;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		ACB00BDB30E39AAA00DC3C10 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BroadcastUploadExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BroadcastUploadExtension;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		ACB00BDC30E39AAA00DC3C10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BroadcastUploadExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BroadcastUploadExtension;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -574,7 +636,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = GHNW4G59L5;
+				DEVELOPMENT_TEAM = 3X7Y747STH;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -603,62 +665,6 @@
 			};
 			name = Debug;
 		};
-		17B6AD0018F44B1BBFB9B60C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = GHNW4G59L5;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = BroadcastUploadExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = BroadcastUploadExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		298CDE26E8264B82A084830E /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = GHNW4G59L5;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = BroadcastUploadExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = BroadcastUploadExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -671,11 +677,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		ACB00B7830E3697700DC3C10 /* Build configuration list for PBXNativeTarget "BroadcastUploadExtensionSetupUI" */ = {
+		ACB00BD630E39AAA00DC3C10 /* Build configuration list for PBXNativeTarget "BroadcastUploadExtensionSetupUI" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				ACB00B7930E3697700DC3C10 /* Debug */,
-				ACB00B7A30E3697700DC3C10 /* Release */,
+				ACB00BD730E39AAA00DC3C10 /* Debug */,
+				ACB00BD830E39AAA00DC3C10 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ACB00BDA30E39AAA00DC3C10 /* Build configuration list for PBXNativeTarget "BroadcastUploadExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ACB00BDB30E39AAA00DC3C10 /* Debug */,
+				ACB00BDC30E39AAA00DC3C10 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -685,15 +700,6 @@
 			buildConfigurations = (
 				19508E16D660BE9DE77377FF /* Debug */,
 				A17C43FB02EAA46FD3E775EA /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		3F2585C5FD9A41D2921F951B /* Build configuration list for PBXNativeTarget "BroadcastUploadExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				17B6AD0018F44B1BBFB9B60C /* Debug */,
-				298CDE26E8264B82A084830E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
