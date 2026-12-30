@@ -33,6 +33,8 @@ on the Apple-Silicon host.
 | **Phase 0 owner verdict** | **PASS (2026-12-29)** — owner visually confirmed "Click me!" on CI launch screenshot; limitations above accepted |
 | Phase 1 shared UI shell | **PASS (owner, 2026-12-29)** — movable bar/frame, lock matrix, countdown, fake engine; unit + emulator + ARM CI run 52439341970 PASS (agent screenshot visual NOT_RUN, artifact API 401) |
 | Phase 2 signing path | Free (owner decision 2026-12-29): no paid Apple Developer Program for now; App Group/real-iPad verification likely needs paid enrollment later |
+| Phase 2A broadcast skeleton | **PASS (owner, 2026-12-30)** — extension targets + picker bridge; ARM CI run 52534151580 all-steps success (agent screenshot visual NOT_RUN, artifact API 401; owner visual confirmed) |
+| Sole agent model | **Muse Ember 1.1 Paid (Meta)** as Architect+Worker (owner decision 2026-12-30; was Muse Ember 1.1 Free) |
 
 ### iOS blocker on this Mac (root cause, observed 2026-12-29)
 

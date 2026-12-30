@@ -86,6 +86,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 2A | Xcode provisioning profiles generated (3, one per target) | Intel Mac, Xcode | PASS | agent (checked) | Created 2026-12-29, expire 2027-01-05 (free Personal Team 7-day profiles), team `3X7Y747STH`, 1 registered device each (Jogs-iPad) |
 | 2026-12-29 | 2A | Owner confirms Xcode Signing OK; iPad disconnected after pairing/profiles verified | Intel Mac + Jogs-iPad (iPad Pro 12.9" 5th gen, iPadOS 27.2.1, Developer Mode enabled via devicectl) | PASS | owner + agent (checked) | Signing status cleared in Xcode; profiles/team/cert verified locally before disconnect. This commit triggers the next CI attempt for Phase 2A code |
 | 2026-12-29 | 2A | GitHub Actions run 52534151580 (commit `4bf9021`, `macos-15` + `ARCHS=arm64` + pipefail) | GitHub ARM runner | PASS | agent (API-monitored) | **All steps success**: iOS tests, Xcode build (Kotlin embed script now passes with arm64-only arch), Verify appex, simulator launch + screenshot. Artifacts: `iosApp-simulator` (13,671,013 B), `iosApp-simulator-launch-screenshot` (109,635 B). Agent visual NOT_RUN (artifact API 401) — owner visual check at gate |
+| 2026-12-30 | 2A | **Owner Phase 2A verdict + agent model switch** | CI screenshot artifact, run 52534151580 | PASS | owner | Owner opened screenshot and replied PASS; limitations accepted (real-iPad recording deferred to Phase 2B). Owner also directed: sole Architect+Worker model switches from Muse Ember 1.1 Free to **Muse Ember 1.1 Paid (Meta)** going forward |
 
 ## 4. Phase checklists
 
@@ -115,7 +116,7 @@ Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] State-machine/geometry unit tests pass (19 new tests in `RecorderControllerTest`)
 - [x] ARM CI run for final Phase 1 code (run 52439341970, success — iOS tests, Xcode build, simulator launch; screenshot artifact for owner visual check at gate)
 
-### Phase 2A — Broadcast Extension skeleton, free signing (implemented, CI rerun pending)
+### Phase 2A — Broadcast Extension skeleton, free signing (owner PASS 2026-12-30)
 
 - [x] Main `BroadcastUploadExtension` target present in project (added modeled on Xcode-generated SetupUI target; `xcodebuild -list` locally shows iosApp + both extensions, settings resolve team/bundle/Info.plist)
 - [x] `SampleHandler.swift` implemented (video passthrough segment writer, status file; audio deferred to Phase 4 encode pipeline)
@@ -124,7 +125,7 @@ Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] Local cross-compile of both extension targets for iOS device (arm64, unsigned) — BUILD SUCCEEDED on Intel Xcode after the NotSync-key fix
 - [x] ARM CI run success for Phase 2A code (run 52534151580 on `macos-15` with `ARCHS=arm64` + `pipefail` — all steps success; earlier cancellations/failures recorded in the evidence log above, root-caused via diagnostic issue #1)
 - [x] CI artifact contains both `.appex` bundles (Verify step success on run 52534151580; app artifact 13,671,013 B)
-- [ ] Owner visual: CI launch screenshot shows picker button (artifact on the successful run page)
+- [x] Owner visual: CI launch screenshot confirmed by owner (PASS 2026-12-30, run 52534151580 artifact)
 - [ ] Real-iPad recording — NOT_RUN/deferred to Phase 2B (paid App Group provisioning + signing decision revisit)
 
 ## 5. Known testing limits
