@@ -54,7 +54,8 @@ import kotlinx.coroutines.delay
 @Preview
 fun App() {
     MaterialTheme {
-        RecorderScreen()
+        val controller = remember { RecorderController() }
+        RecorderScreen(controller)
     }
 }
 
@@ -63,8 +64,7 @@ fun App() {
  * fake recorder state machine. No real capture (FakeRecorderEngine).
  */
 @Composable
-private fun RecorderScreen() {
-    val controller = remember { RecorderController() }
+fun RecorderScreen(controller: RecorderController) {
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     var barOffset by remember { mutableStateOf(IntOffset.Zero) }
