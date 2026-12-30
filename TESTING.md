@@ -78,6 +78,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-30 | 5 | Local: `:shared:testAndroidHostTest --offline`, extension build, ContentView typecheck | Intel Mac | PASS | agent | 40 tests PASS (CutEditList 5 + controller cut flow incl. 45−6+10=49 example); extension BUILD SUCCEEDED; typecheck exit 0 after CFNotificationName fix. Real preview/export on device NOT_RUN (2B) |
 | 2026-12-30 | 6 | Local: host tests, extension build, typecheck | Intel Mac | PASS | agent | 45 tests PASS (5 new WatermarkTest); extension BUILD SUCCEEDED with text composite code; typecheck exit 0. Visual watermark on recorded video NOT_RUN (2B) |
 | 2026-12-30 | 7+8 | Local: host tests + assembleDebug, stub app scheme build, emulator launch screenshot | Intel Mac + Pixel_7 AVD | PASS_WITH_LIMIT | agent | 53 tests PASS (8 new RecordingHelpersTest, after fixing setter-name clashes + even-floor expectation); stub app BUILD SUCCEEDED both appex; emulator launch renders Phase 7/8 controls (Quality/Countdown/Touch/Grid/WM) but screenshot partially obscured by emulator "System UI isn't responding" dialog on both attempts (app renders behind it; dumps also failed then) — toggle interactions NOT_RUN on emulator, logic unit-tested. Native player/share/Photos NOT_RUN (2B) |
+| 2026-12-31 | 5-8 | GitHub Actions run 52794955135 (commit `8f2aba6`, `macos-15` + `ARCHS=arm64` + pipefail) | GitHub ARM runner | PASS | agent (API-monitored) | **All steps success**: iOS tests, Xcode build, Verify appex, simulator launch + screenshot. Artifacts: `iosApp-simulator` (15,584,088 B), `iosApp-simulator-launch-screenshot` (537,005 B). Agent visual NOT_RUN (artifact API 401) — owner visual check at combined gate |
 | 2026-12-31 | 9 | Android emulator entire-screen flow: Start→countdown→MediaProjection consent (Entire screen)→recording→Pause→Resume→Stop; pull MP4 from app cache | Pixel_7 AVD emulator (cold boot, adb taps + dumps) | PASS_WITH_LIMIT | agent | MP4 finalized: `android-recording-20261231-010436.mp4` 458,839 B, mvhd duration 27.58 s. Pause/resume forwarded to MediaRecorder.pause/resume (failure only logged); fake UI timer starts at countdown end before consent, so UI elapsed (95 s incl. dialog/dump delays) != file duration. Pause-exclusion accuracy NOT_RUN (dump delays distort wall clock) |
 | 2026-12-31 | 5-8 | GitHub Actions run 52791404988 (commit `e990ffc`, `macos-15`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Job cancelled while queued (~15 min, 0 steps, no diagnostic issue) — runner capacity again. Local verification (53 tests, extension/app builds) stands; CI rerun via owner Re-run button off-peak or a later agent trigger |
 | 2026-12-31 | 5-8 | CI rerun triggered by agent at owner direction ("continue with the rest") | GitHub ARM queued | NOT_RUN | agent | This docs commit (no skip-ci) triggers a fresh run for the Phase 5–8 code; result recorded after completion |
@@ -160,33 +161,33 @@ Scope on free signing: pixel-buffer crop path in the extension (CoreImage crop -
 - [x] ARM CI run for Phase 4 code (combined run 52784022619 success — push was held until Phase 3 run 52780700347 queue-cancelled, then pushed; see evidence log)
 - [ ] Real-device benchmark (half-frame notably smaller, controls outside crop absent) — NOT_RUN/deferred to Phase 2B
 
-### Phase 5 — Cut any part of last 30 seconds, free skeleton (implemented locally, CI pending)
+### Phase 5 — Cut any part of last 30 seconds, free skeleton (implemented, CI PASS run 52794955135, owner visual pending)
 
 - [x] Shared `CutEditList` (clamp/sort/merge/complement) + controller IN/OUT selection, confirm adds only IN..OUT and shrinks kept elapsed, cancel deletes nothing, repeat-cut supported; spec example test 45−6+10=49 saved duration
 - [x] Compose cut dialog with IN/OUT sliders, remove duration + kept-after-cut labels, validation (IN<OUT, handles clamped in preview)
 - [x] Extension Darwin cut.preview/cut.confirm commands → status.json preview window (ranges themselves held by app; export-time skipping is shared-planner logic, real preview video + exported file need device/App Group — Phase 2B)
-- [ ] ARM CI + owner slider interaction check — BLOCKED queue cancellation (run 52791404988, zero steps); real export NOT_RUN (2B)
+- [x] ARM CI compile/launch for Phase 5 code (run 52794955135 success); owner slider interaction on device NOT_RUN (2B); real export NOT_RUN (2B)
 
-### Phase 6 — Watermark, free skeleton (implemented locally, CI pending)
+### Phase 6 — Watermark, free skeleton (implemented, CI PASS run 52794955135, owner visual pending)
 
 - [x] Shared `WatermarkSettings` + `WatermarkGeometry` (anchor/custom %, size/opacity sanitize) + controller mutators; Compose toggle/text-field/anchor-cycle controls
 - [x] Extension: text composite over cropped frames in the Phase 4 pixel path (bottom-right demo preset at 80% opacity; commands watermark.off/text)
 - [x] Image watermark upload + persistence beyond in-memory — NOT_RUN/deferred (needs device picker + storage, Phase 2B); drag position via settings API only in skeleton UI
-- [ ] ARM CI + owner visual on recording — BLOCKED queue cancellation (run 52791404988); recording visual deferred (2B)
+- [x] ARM CI compile/launch for Phase 6 code (run 52794955135 success); owner visual on an actual recording deferred (2B)
 
-### Phase 7 — Quality/audio/touch/recovery/helpers, free skeleton (implemented locally, CI pending)
+### Phase 7 — Quality/audio/touch/recovery/helpers, free skeleton (implemented, CI PASS run 52794955135, owner visual pending)
 
 Split applied for this skeleton: (a) quality ladder + countdown options, (b) touch/grid toggles, (c) filename/autosave/recovery/trim/storage helpers, (d) interruption/rotation hooks. Audio *tracks* remain deferred to the Phase 4 encode pipeline (toggles are state only); quality selection currently affects shared planner/UI state, encoder bitrate wiring is via the Phase 4 area-scaled estimate.
 - [x] `QualityLadder` (native + 1080/720/480 capped, default second-to-max), quality locked while recording, editable idle/paused (unit-tested)
 - [x] Countdown options 0/3/5s (0 = immediate), touch-indicator + grid-guides toggles with overlay/dot UI, filename template, storage estimate, quick-trim helper, recovery from unfinished segments, interruption/rotation auto-pause hooks
-- [ ] ARM CI + emulator toggle interactions — BLOCKED queue cancellation (run 52791404988); emulator launch screenshot partially obscured by System UI ANR dialog, toggles logic unit-tested
+- [x] ARM CI compile/launch for Phase 7 code (run 52794955135 success); emulator toggle interactions still NOT_RUN (launch screenshot partially obscured by System UI ANR dialog; toggles logic unit-tested)
 
-### Phase 8 — Recordings library, free skeleton (implemented locally, CI pending)
+### Phase 8 — Recordings library, free skeleton (implemented, CI PASS run 52794955135, owner visual pending)
 
 - [x] Shared recordings list UI (filename/duration/size per saved recording from the Phase 1+ controller list, LazyColumn)
 - [ ] Native player / share sheet / Save to Photos on iOS — NOT_RUN (needs real segment files via App Group + paid signing, Phase 2B); accessibility/dark-light polish deferred with it
 
-### Phase 9 — Android recorder skeleton, conditional (implemented locally, CI pending)
+### Phase 9 — Android recorder skeleton, conditional (implemented locally, CI for final HEAD pending)
 
 Owner approval to continue (2026-12-31) taken as approval for this conditional phase; both platforms build cleanly locally. Scope is a skeleton, not the full segment/PTS design:
 - [x] `AndroidRecorderEngine` (MediaProjection permission via MainActivity launcher → foreground service) wired into the shared controller from the Android entry point only; iOS still uses the fake engine + Swift commands
