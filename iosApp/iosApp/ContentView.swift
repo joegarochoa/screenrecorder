@@ -32,6 +32,50 @@ struct BroadcastPickerView: UIViewRepresentable {
     func updateUIView(_ uiView: RPSystemBroadcastPickerView, context: Self.Context) {}
 }
 
+/// App -> extension command channel (Phase 3): Darwin notifications.
+/// The extension drops samples while paused and shifts timestamps on
+/// resume, so pause is excluded from the output with no gap. These
+/// buttons deliver commands only; broadcast start/stop itself remains
+/// the system picker's job (no silent auto-start).
+enum BroadcastCommands {
+    static let pause = "com.jogs.screenrecorder.broadcast.pause"
+    static let resume = "com.jogs.screenrecorder.broadcast.resume"
+    static let stop = "com.jogs.screenrecorder.broadcast.stop"
+
+    static func post(_ name: String) {
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            CFNotificationName(name as CFString),
+            nil,
+            nil,
+            true
+        )
+    }
+}
+
+struct BroadcastCommandBar: View {
+    @State private var lastCommand = "no command yet"
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button("Pause") { send(BroadcastCommands.pause, "pause") }
+            Button("Resume") { send(BroadcastCommands.resume, "resume") }
+            Button("Stop") { send(BroadcastCommands.stop, "stop") }
+            Text(lastCommand)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func send(_ name: String, _ label: String) {
+        BroadcastCommands.post(name)
+        lastCommand = "sent: \(label)"
+    }
+}
+
 struct ContentView: View {
     var body: some View {
         ZStack {
@@ -40,13 +84,15 @@ struct ContentView: View {
 
             VStack {
                 Spacer()
-                HStack {
+                HStack(alignment: .bottom) {
+                    BroadcastCommandBar()
+                        .padding(.leading, 16)
                     Spacer()
                     BroadcastPickerView()
                         .frame(width: 44, height: 44)
-                        .padding(.trailing, 16)
-                        .padding(.bottom, 84)
                 }
+                .padding(.bottom, 84)
+                .padding(.trailing, 16)
             }
         }
     }

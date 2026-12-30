@@ -87,6 +87,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 2A | Owner confirms Xcode Signing OK; iPad disconnected after pairing/profiles verified | Intel Mac + Jogs-iPad (iPad Pro 12.9" 5th gen, iPadOS 27.2.1, Developer Mode enabled via devicectl) | PASS | owner + agent (checked) | Signing status cleared in Xcode; profiles/team/cert verified locally before disconnect. This commit triggers the next CI attempt for Phase 2A code |
 | 2026-12-29 | 2A | GitHub Actions run 52534151580 (commit `4bf9021`, `macos-15` + `ARCHS=arm64` + pipefail) | GitHub ARM runner | PASS | agent (API-monitored) | **All steps success**: iOS tests, Xcode build (Kotlin embed script now passes with arm64-only arch), Verify appex, simulator launch + screenshot. Artifacts: `iosApp-simulator` (13,671,013 B), `iosApp-simulator-launch-screenshot` (109,635 B). Agent visual NOT_RUN (artifact API 401) — owner visual check at gate |
 | 2026-12-30 | 2A | **Owner Phase 2A verdict + agent model switch** | CI screenshot artifact, run 52534151580 | PASS | owner | Owner opened screenshot and replied PASS; limitations accepted (real-iPad recording deferred to Phase 2B). Owner also directed: sole Architect+Worker model switches from Muse Ember 1.1 Free to **Muse Ember 1.1 Paid (Meta)** going forward |
+| 2026-12-30 | 3 | Local verification: extension targets device build, app stub-framework scheme build, ContentView typecheck, `:shared:testAndroidHostTest :androidApp:assembleDebug --offline` | Intel Mac, Xcode 16.4 | PASS | agent | Both extension targets BUILD SUCCEEDED; app scheme BUILD SUCCEEDED with both appex embedded; typecheck exit 0 after CFNotificationName fix; 28 tests PASS (7 new BroadcastClockTest). Note: restored real SegmentWriter from commit `fef8262` — Xcode regeneration in `a85740b` had overwritten SampleHandler/SetupUI with templates (CI Phase 2A PASS was on the template handler); restored + Phase 3 pause logic added on top |
 
 ## 4. Phase checklists
 
@@ -126,7 +127,18 @@ Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] ARM CI run success for Phase 2A code (run 52534151580 on `macos-15` with `ARCHS=arm64` + `pipefail` — all steps success; earlier cancellations/failures recorded in the evidence log above, root-caused via diagnostic issue #1)
 - [x] CI artifact contains both `.appex` bundles (Verify step success on run 52534151580; app artifact 13,671,013 B)
 - [x] Owner visual: CI launch screenshot confirmed by owner (PASS 2026-12-30, run 52534151580 artifact)
-- [ ] Real-iPad recording — NOT_RUN/deferred to Phase 2B (paid App Group provisioning + signing decision revisit)
+- [ ] Real-iPad recording — NOT_RUN/deferred to Phase 2B (paid App Group provisioning). Owner decision 2026-12-30: Phase 2B not needed while free signing remains in effect; skipped for now, revisit only if paid enrollment is later approved
+
+### Phase 3 — iOS pause/resume/stop commands (implemented, CI pending)
+
+Manual/device script (real iPad, needs Phase 2B signed build): start broadcast from picker → tap app Pause → wait 5 s → tap Resume → record 5 s → Stop from picker. PASS = output duration excludes the 5 s pause, no gap/black frames, timestamps continuous. On free signing this is NOT_RUN (simulator cannot broadcast); CI verifies compile/launch only.
+
+- [x] Darwin command channel implemented (app posts pause/resume/stop; extension observes, registers on start/unregisters on finish)
+- [x] Extension pause drops samples; resume shifts PTS/DTS by accumulated pause span (retimed copies); status.json reports paused/elapsed/totalPaused (timer sync skeleton — shared file needs App Group, Phase 2B)
+- [x] Shared Kotlin `BroadcastClock` mirrors the offset math; 7 new unit tests pass (28 total local host tests)
+- [x] Local builds: both extension targets BUILD SUCCEEDED (device, unsigned); app scheme stub-framework build SUCCEEDED with both appex embedded; ContentView typecheck passes
+- [ ] ARM CI run success for Phase 3 code (pending push) + owner screenshot visual at gate
+- [ ] Real-iPad pause test — NOT_RUN/deferred to Phase 2B (paid App Group + signed device build)
 
 ## 5. Known testing limits
 
