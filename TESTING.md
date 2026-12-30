@@ -76,6 +76,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 2A | Local cross-compile of both extension targets (`xcodebuild -target … -sdk iphoneos`, unsigned) | Intel Mac, Xcode 16.4 | PASS | agent | Both **BUILD SUCCEEDED** for arm64 device after fixing one Swift error (`kCMSampleBufferAttachmentKey_NotSync` not in Swift scope → dictionary key check). App-target compile still requires ARM CI (Kotlin framework, Intel host unsupported) |
 | 2026-12-30 | 4 | Local verification: extension device build, app stub scheme build, typecheck, `:shared:testAndroidHostTest --offline` | Intel Mac, Xcode 16.4 | PASS | agent | Extension BUILD SUCCEEDED (after `sourcePixelBufferAttributes` label fix); app stub BUILD SUCCEEDED both appex embedded; 33 tests PASS (5 new planner tests). Phase 3 CI run for `b66834f` still queued at this time — Phase 4 commit held local-only to avoid cancelling it via workflow concurrency |
 | 2026-12-30 | 3 | GitHub Actions run 52780700347 (commit `b66834f`, `macos-15`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Cancelled while queued (~18 min, no steps executed). Phase 4 commit `77e2dba` (contains all Phase 3 code) pushed immediately after; its CI run verifies both phases together |
+| 2026-12-31 | 3+4 | GitHub Actions run 52784022619 (commit `77e2dba`, `macos-15` + `ARCHS=arm64` + pipefail) | GitHub ARM runner | PASS | agent (API-monitored) | **All steps success**: iOS tests (incl. BroadcastClock + CropEncodePlanner), Xcode build, Verify appex, simulator launch + screenshot. Artifacts: `iosApp-simulator` (13,743,916 B), `iosApp-simulator-launch-screenshot` (216,350 B). Agent visual NOT_RUN (artifact API 401) — owner visual check at gate for both phases |
 | 2026-12-29 | 2A | GitHub Actions run 52459599713 (commit `fef8262`, `macos-15`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Third consecutive queue cancellation (~15 min queued, no steps). Workflow runner switched to `macos-latest` (macos-26 ARM pool) and rerun triggered by this commit |
 | 2026-12-29 | 2A | GitHub Actions run 52462238355 (commit `a0216c9`, `macos-latest`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Fourth consecutive queue cancellation (~15 min queued, no steps). Retry loop stopped; next verification via owner Re-run button on the run page at a less saturated time or a later trigger. Local extension builds already PASS (above) |
 | 2026-12-29 | 2A | GitHub Actions run 52475206799 (commit `a85740b`, `macos-latest`) | GitHub ARM runner | FAIL | agent (API-monitored) | Executed after ~11 min queue: iOS tests PASS, **Build iosApp step FAIL exit 65** (annotations give no compiler detail). Runner switched back to `macos-15` (Xcode 16.4, proven in Phase 0/1) and rerun triggered by the commit recording this |
@@ -131,7 +132,7 @@ Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] Owner visual: CI launch screenshot confirmed by owner (PASS 2026-12-30, run 52534151580 artifact)
 - [ ] Real-iPad recording — NOT_RUN/deferred to Phase 2B (paid App Group provisioning). Owner decision 2026-12-30: Phase 2B not needed while free signing remains in effect; skipped for now, revisit only if paid enrollment is later approved
 
-### Phase 3 — iOS pause/resume/stop commands (implemented, CI pending)
+### Phase 3 — iOS pause/resume/stop commands (implemented, CI PASS, owner visual pending)
 
 Manual/device script (real iPad, needs Phase 2B signed build): start broadcast from picker → tap app Pause → wait 5 s → tap Resume → record 5 s → Stop from picker. PASS = output duration excludes the 5 s pause, no gap/black frames, timestamps continuous. On free signing this is NOT_RUN (simulator cannot broadcast); CI verifies compile/launch only.
 
@@ -139,17 +140,17 @@ Manual/device script (real iPad, needs Phase 2B signed build): start broadcast f
 - [x] Extension pause drops samples; resume shifts PTS/DTS by accumulated pause span (retimed copies); status.json reports paused/elapsed/totalPaused (timer sync skeleton — shared file needs App Group, Phase 2B)
 - [x] Shared Kotlin `BroadcastClock` mirrors the offset math; 7 new unit tests pass (28 total local host tests)
 - [x] Local builds: both extension targets BUILD SUCCEEDED (device, unsigned); app scheme stub-framework build SUCCEEDED with both appex embedded; ContentView typecheck passes
-- [ ] ARM CI run success for Phase 3 code (pending push) + owner screenshot visual at gate
+- [x] ARM CI run success for Phase 3 code (combined run 52784022619 with Phase 4, all steps success) — owner screenshot visual at gate still pending
 - [ ] Real-iPad pause test — NOT_RUN/deferred to Phase 2B (paid App Group + signed device build)
 
-### Phase 4 — Crop-before-encode iOS, free skeleton (implemented locally, CI push held)
+### Phase 4 — Crop-before-encode iOS, free skeleton (implemented, CI PASS, owner visual pending)
 
 Scope on free signing: pixel-buffer crop path in the extension (CoreImage crop -> H.264 encode at cropped even size), passthrough retained for full frame; crop rect switched by app commands (crop.full/crop.half) and takes effect on the next segment. Real benchmark (full vs half file size/CPU) needs a device recording — deferred to Phase 2B, NOT_RUN.
 
 - [x] Swift CropPlanner + cropped segment writer (adaptor pool, area-scaled bitrate); Kotlin CropEncodePlanner mirror
 - [x] Local builds: extension device BUILD SUCCEEDED; app stub scheme BUILD SUCCEEDED with both appex; app typecheck passes
 - [x] Unit tests: 33 total host tests PASS (5 new CropEncodePlannerTest)
-- [ ] ARM CI run for Phase 4 code — push held until Phase 3 run (b66834f) completes, because workflow concurrency would cancel the queued Phase 3 run
+- [x] ARM CI run for Phase 4 code (combined run 52784022619 success — push was held until Phase 3 run 52780700347 queue-cancelled, then pushed; see evidence log)
 - [ ] Real-device benchmark (half-frame notably smaller, controls outside crop absent) — NOT_RUN/deferred to Phase 2B
 
 ## 5. Known testing limits

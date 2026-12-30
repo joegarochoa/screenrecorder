@@ -36,8 +36,8 @@ on the Apple-Silicon host.
 | Phase 2A broadcast skeleton | **PASS (owner, 2026-12-30)** — extension targets + picker bridge; ARM CI run 52534151580 all-steps success (agent screenshot visual NOT_RUN, artifact API 401; owner visual confirmed) |
 | Sole agent model | **Muse Ember 1.1 Paid (Meta)** as Architect+Worker (owner decision 2026-12-30; was Muse Ember 1.1 Free) |
 | Phase 2B (paid App Group/iPad) | **Deferred/skipped by owner (2026-12-30)** — free signing remains in effect; revisit only if paid enrollment is later approved |
-| Phase 3 pause/resume/stop commands | Implemented (Darwin channel, PTS pause-offset, app command bar, Kotlin BroadcastClock + tests); local builds/tests PASS, ARM CI verification pending |
-| Phase 4 crop-before-encode (free skeleton) | Implemented locally (CoreImage crop -> H.264 at cropped even size; passthrough for full frame; Kotlin CropEncodePlanner + tests, 33 total PASS); CI push held until Phase 3 run completes; real-device benchmark deferred to 2B |
+| Phase 3 pause/resume/stop commands | Implemented (Darwin channel, PTS pause-offset, app command bar, Kotlin BroadcastClock + tests); local PASS, combined ARM CI run 52784022619 PASS (owner screenshot visual pending at gate) |
+| Phase 4 crop-before-encode (free skeleton) | Implemented (CoreImage crop -> H.264 at cropped even size; passthrough for full frame; Kotlin CropEncodePlanner + tests, 33 total PASS); combined ARM CI run 52784022619 PASS (owner screenshot visual pending); real-device benchmark deferred to 2B |
 
 ### iOS blocker on this Mac (root cause, observed 2026-12-29)
 
