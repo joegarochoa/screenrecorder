@@ -24,6 +24,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -127,6 +128,36 @@ private fun RecorderScreen() {
                 .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = { controller.setWatermarkEnabled(!controller.watermark.enabled) },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(if (controller.watermark.enabled) "WM On" else "WM Off", fontSize = 12.sp)
+                }
+                if (controller.watermark.enabled) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextField(
+                        value = controller.watermark.text,
+                        onValueChange = { controller.setWatermarkText(it) },
+                        modifier = Modifier.width(150.dp),
+                        singleLine = true,
+                        label = { Text("Watermark text", fontSize = 10.sp) },
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            val anchors = WatermarkAnchor.entries
+                            val next = anchors[(anchors.indexOf(controller.watermark.anchor) + 1) % anchors.size]
+                            controller.setWatermarkAnchor(next)
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Text(controller.watermark.anchor.label, fontSize = 12.sp)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.size(8.dp))
             if (!controller.frameLocked) {
                 Row {
                     FramePreset.entries.forEach { preset ->

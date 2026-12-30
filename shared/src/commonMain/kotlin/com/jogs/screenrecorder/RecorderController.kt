@@ -75,6 +75,8 @@ class RecorderController(
         private set
     var statusMessage by mutableStateOf("Phase 1 fake engine — no real recording")
         private set
+    var watermark by mutableStateOf(WatermarkSettings())
+        private set
 
     val isFrameEditing: Boolean get() = !frameLocked
     val canToggleLock: Boolean get() = true
@@ -243,6 +245,28 @@ class RecorderController(
         cutOutSec = null
         showCutPreview = false
         statusMessage = "Saved fake recording ${formatElapsed(recording.durationSeconds)}"
+    }
+
+    // Watermark (Phase 6 skeleton; editable any time, applied per-frame in extension).
+
+    fun setWatermarkEnabled(enabled: Boolean) {
+        watermark = watermark.copy(enabled = enabled).sanitized()
+    }
+
+    fun setWatermarkText(text: String) {
+        watermark = watermark.copy(text = text).sanitized()
+    }
+
+    fun setWatermarkAnchor(anchor: WatermarkAnchor) {
+        watermark = watermark.copy(anchor = anchor, xPercent = null, yPercent = null).sanitized()
+    }
+
+    fun setWatermarkPosition(xPercent: Float, yPercent: Float) {
+        watermark = watermark.copy(xPercent = xPercent, yPercent = yPercent).sanitized()
+    }
+
+    fun setWatermarkSizeAndOpacity(sizePercent: Float, opacity: Float) {
+        watermark = watermark.copy(sizePercent = sizePercent, opacity = opacity).sanitized()
     }
 
     // Frame editing — no-ops while locked.

@@ -20,6 +20,7 @@ import CoreMedia
 import CoreVideo
 import Foundation
 import ReplayKit
+import UIKit
 
 /// Darwin notification names for the app -> extension command channel.
 /// Kept as plain strings duplicated in the app target (ContentView.swift)
@@ -32,7 +33,9 @@ enum BroadcastCommandName {
     static let cropHalf = "com.jogs.screenrecorder.broadcast.crop.half"
     static let cutPreview = "com.jogs.screenrecorder.broadcast.cut.preview"
     static let cutConfirm = "com.jogs.screenrecorder.broadcast.cut.confirm"
-    static let all: [String] = [pause, resume, stop, cropFull, cropHalf, cutPreview, cutConfirm]
+    static let watermarkOff = "com.jogs.screenrecorder.broadcast.watermark.off"
+    static let watermarkText = "com.jogs.screenrecorder.broadcast.watermark.text"
+    static let all: [String] = [pause, resume, stop, cropFull, cropHalf, cutPreview, cutConfirm, watermarkOff, watermarkText]
 }
 
 /// Normalized crop rectangle (0..1, origin top-left) — same model as the
@@ -107,6 +110,8 @@ final class SegmentWriter {
     private var finishedFileNames: [String] = []
     /// Phase 4 crop state (queue-confined). Full = passthrough path.
     private var cropRect: BroadcastCropRect = .full
+    /// Phase 6 watermark text (queue-confined); nil = off.
+    private var watermarkText: String?
     private let ciContext = CIContext(options: [.cacheIntermediates: false])
 
     // Phase 3 pause state (queue-confined).
@@ -157,6 +162,12 @@ final class SegmentWriter {
             self.isPaused = false
             self.pauseStartPTS = nil
             self.writeStatus(event: "broadcastResumedByCommand")
+        }
+    }
+
+    func setWatermarkText(_ text: String?) {
+        queue.async { [weak self] in
+            self?.watermarkText = text
         }
     }
 
@@ -358,8 +369,33 @@ final class SegmentWriter {
         var outBuffer: CVPixelBuffer?
         guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &outBuffer) == kCVReturnSuccess,
               let out = outBuffer else { return }
-        let cropped = CIImage(cvPixelBuffer: sourcePixelBuffer).cropped(to: rect)
-        ciContext.render(cropped, to: out)
+        var imageToRender = CIImage(cvPixelBuffer: sourcePixelBuffer).cropped(to: rect)
+        if let text = watermarkText, !text.isEmpty,
+           let cg = ciContext.createCGImage(imageToRender, from: imageToRender.extent) {
+            // Watermark demo preset (Phase 6 skeleton): bottom-right text at 80% opacity.
+            let size = imageToRender.extent.size
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let renderer = UIGraphicsImageRenderer(size: size, format: format)
+            let composited = renderer.image { _ in
+                UIImage(cgImage: cg).draw(in: CGRect(origin: .zero, size: size))
+                let font = UIFont.boldSystemFont(ofSize: max(10, size.width * 0.06))
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: font,
+                    .foregroundColor: UIColor.white.withAlphaComponent(0.8),
+                ]
+                let nsText = text as NSString
+                let textSize = nsText.size(withAttributes: attrs)
+                nsText.draw(
+                    at: CGPoint(x: size.width - textSize.width - 16, y: size.height - textSize.height - 16),
+                    withAttributes: attrs
+                )
+            }
+            if let wmCG = composited.cgImage {
+                imageToRender = CIImage(cgImage: wmCG)
+            }
+        }
+        ciContext.render(imageToRender, to: out)
         adaptor.append(out, withPresentationTime: adjustedPTS)
     }
 
@@ -478,6 +514,10 @@ class SampleHandler: RPBroadcastSampleHandler {
             segmentWriter.writeCutPreviewStatus()
         case BroadcastCommandName.cutConfirm:
             segmentWriter.writeStatus(event: "cutConfirmedRangesHeldByApp")
+        case BroadcastCommandName.watermarkOff:
+            segmentWriter.setWatermarkText(nil)
+        case BroadcastCommandName.watermarkText:
+            segmentWriter.setWatermarkText("Watermark")
         default:
             break
         }

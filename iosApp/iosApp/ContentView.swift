@@ -45,6 +45,8 @@ enum BroadcastCommands {
     static let cropHalf = "com.jogs.screenrecorder.broadcast.crop.half"
     static let cutPreview = "com.jogs.screenrecorder.broadcast.cut.preview"
     static let cutConfirm = "com.jogs.screenrecorder.broadcast.cut.confirm"
+    static let watermarkOff = "com.jogs.screenrecorder.broadcast.watermark.off"
+    static let watermarkText = "com.jogs.screenrecorder.broadcast.watermark.text"
 
     static func post(_ name: String) {
         CFNotificationCenterPostNotification(
@@ -69,6 +71,8 @@ struct BroadcastCommandBar: View {
             Button("Crop Half") { send(BroadcastCommands.cropHalf, "crop half") }
             Button("Cut Preview") { send(BroadcastCommands.cutPreview, "cut preview") }
             Button("Cut Confirm") { send(BroadcastCommands.cutConfirm, "cut confirm") }
+            Button("WM Off") { send(BroadcastCommands.watermarkOff, "watermark off") }
+            Button("WM Text") { send(BroadcastCommands.watermarkText, "watermark text") }
             Text(lastCommand)
                 .font(.caption)
                 .foregroundStyle(.secondary)
