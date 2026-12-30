@@ -34,7 +34,7 @@ on the Apple-Silicon host.
 | Phase 1 shared UI shell | **PASS (owner, 2026-12-29)** — movable bar/frame, lock matrix, countdown, fake engine; unit + emulator + ARM CI run 52439341970 PASS (agent screenshot visual NOT_RUN, artifact API 401) |
 | Phase 2 signing path | Free (owner decision 2026-12-29): no paid Apple Developer Program for now; App Group/real-iPad verification likely needs paid enrollment later |
 | Phase 2A broadcast skeleton | **PASS (owner, 2026-12-30)** — extension targets + picker bridge; ARM CI run 52534151580 all-steps success (agent screenshot visual NOT_RUN, artifact API 401; owner visual confirmed) |
-| Sole agent model | **Muse Ember 1.1 Paid (Meta)** as Architect+Worker (owner decision 2026-12-30; was Muse Ember 1.1 Free) |
+| Sole agent model | **Muse Ember 1.1 Free (OpenCode)** as Architect+Worker (owner decision 2026-12-31, superseding Paid (Meta) switch) |
 | Phase 2B (paid App Group/iPad) | **Deferred/skipped by owner (2026-12-30)** — free signing remains in effect; revisit only if paid enrollment is later approved |
 | Phase 3 pause/resume/stop commands | Implemented (Darwin channel, PTS pause-offset, app command bar, Kotlin BroadcastClock + tests); local PASS, combined ARM CI run 52784022619 PASS (owner screenshot visual pending at gate) |
 | Phase 4 crop-before-encode (free skeleton) | Implemented (CoreImage crop -> H.264 at cropped even size; passthrough for full frame; Kotlin CropEncodePlanner + tests, 33 total PASS); combined ARM CI run 52784022619 PASS (owner screenshot visual pending); real-device benchmark deferred to 2B |

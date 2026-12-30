@@ -9,8 +9,8 @@ Evidence detail: `TESTING.md`.
 ## 1. One agent only
 
 There is exactly **one agent** on this project: the current agent
-(**Muse Ember 1.1, Paid, Meta**; owner decision 2026-12-30,
-superseding the earlier Muse Ember 1.1 Free). All roles from AI-STARTER-KIT — orchestrator, analyst,
+(**Muse Ember 1.1 Free (OpenCode)**; owner decision 2026-12-31,
+superseding the earlier Paid (Meta) switch). All roles from AI-STARTER-KIT — orchestrator, analyst,
 architect, developer, QA, reviewer, documentation, release — are
 performed by this same agent, sequentially, in two named hats:
 

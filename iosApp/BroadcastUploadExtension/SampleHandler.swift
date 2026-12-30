@@ -30,7 +30,9 @@ enum BroadcastCommandName {
     static let stop = "com.jogs.screenrecorder.broadcast.stop"
     static let cropFull = "com.jogs.screenrecorder.broadcast.crop.full"
     static let cropHalf = "com.jogs.screenrecorder.broadcast.crop.half"
-    static let all: [String] = [pause, resume, stop, cropFull, cropHalf]
+    static let cutPreview = "com.jogs.screenrecorder.broadcast.cut.preview"
+    static let cutConfirm = "com.jogs.screenrecorder.broadcast.cut.confirm"
+    static let all: [String] = [pause, resume, stop, cropFull, cropHalf, cutPreview, cutConfirm]
 }
 
 /// Normalized crop rectangle (0..1, origin top-left) — same model as the
@@ -219,6 +221,30 @@ final class SegmentWriter {
             self.pauseStartPTS = nil
             self.finishCurrentSegment()
             self.writeStatus(event: "broadcastFinished")
+        }
+    }
+
+    /// Phase 5 skeleton: report the last-30s preview window (kept timeline).
+    /// The actual IN/OUT ranges live in the app's shared edit list; the
+    /// extension cannot receive parameters over Darwin notifications, so
+    /// confirm is acknowledged here and applied at export (Phase 5/2B).
+    func writeCutPreviewStatus() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            var elapsed: Double = 0
+            if let first = self.firstAdjustedPTS, let last = self.lastAdjustedPTS {
+                elapsed = CMTimeGetSeconds(CMTimeSubtract(last, first))
+            }
+            let payload: [String: Any] = [
+                "event": "cutPreviewRequested",
+                "previewStartSeconds": max(0, elapsed - 30),
+                "previewEndSeconds": elapsed,
+                "date": ISO8601DateFormatter().string(from: Date()),
+            ]
+            if let data = try? JSONSerialization.data(withJSONObject: payload) {
+                let url = BroadcastContainer.directory().appendingPathComponent("status.json")
+                try? data.write(to: url, options: [.atomic])
+            }
         }
     }
 
@@ -448,6 +474,10 @@ class SampleHandler: RPBroadcastSampleHandler {
             segmentWriter.setCrop(.full)
         case BroadcastCommandName.cropHalf:
             segmentWriter.setCrop(.half)
+        case BroadcastCommandName.cutPreview:
+            segmentWriter.writeCutPreviewStatus()
+        case BroadcastCommandName.cutConfirm:
+            segmentWriter.writeStatus(event: "cutConfirmedRangesHeldByApp")
         default:
             break
         }

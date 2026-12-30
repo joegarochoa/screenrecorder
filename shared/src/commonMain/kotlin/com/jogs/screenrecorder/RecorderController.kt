@@ -60,6 +60,15 @@ class RecorderController(
         private set
     var elapsedSeconds by mutableStateOf(0L)
         private set
+    /** Original content seconds incl. excluded ranges (kept = elapsed). */
+    var originalSeconds by mutableStateOf(0L)
+        private set
+    var excludedRanges by mutableStateOf<List<CutRange>>(emptyList())
+        private set
+    var cutInSec by mutableStateOf<Long?>(null)
+        private set
+    var cutOutSec by mutableStateOf<Long?>(null)
+        private set
     var showCutPreview by mutableStateOf(false)
         private set
     var recordings by mutableStateOf<List<FakeRecording>>(emptyList())
@@ -89,6 +98,8 @@ class RecorderController(
         frameLocked = !frameLocked
         if (!frameLocked) {
             showCutPreview = false
+            cutInSec = null
+            cutOutSec = null
             statusMessage = "Frame unlocked — drag edges/corners/body to edit"
         } else {
             statusMessage = "Frame locked"
@@ -130,26 +141,62 @@ class RecorderController(
         }
     }
 
-    /** Cut (fake in Phase 1): auto-pause + open preview; nothing is cut. */
+    /** Cut (Phase 5): auto-pause + open preview of the last 30 content
+     * seconds in original-timeline coordinates. Nothing is cut yet. */
     fun openCutPreview() {
         if (!canPressCut) return
         engine.pauseRecording()
         phase = RecorderPhase.PAUSED
         showCutPreview = true
-        statusMessage = "Cut preview open — nothing cut yet (fake, Phase 5)"
+        val (start, end) = cutPreviewRange()
+        cutInSec = start
+        cutOutSec = end
+        statusMessage = "Cut preview open — nothing cut yet"
     }
 
     fun cancelCutPreview() {
         if (!showCutPreview) return
         showCutPreview = false
+        cutInSec = null
+        cutOutSec = null
         statusMessage = "Cut cancelled — nothing deleted"
     }
 
-    /** Fake confirm: closes preview, stays paused, duration unchanged. Real cut is Phase 5. */
-    fun confirmCutPreview() {
+    fun setCutIn(sec: Long) {
         if (!showCutPreview) return
+        val (start, end) = cutPreviewRange()
+        val out = cutOutSec ?: end
+        cutInSec = sec.coerceIn(start, maxOf(start, out - 1))
+    }
+
+    fun setCutOut(sec: Long) {
+        if (!showCutPreview) return
+        val (start, end) = cutPreviewRange()
+        val inn = cutInSec ?: start
+        cutOutSec = sec.coerceIn(minOf(end, inn + 1), end)
+    }
+
+    val canConfirmCut: Boolean
+        get() = showCutPreview && cutInSec != null && cutOutSec != null && cutOutSec!! > cutInSec!!
+
+    /** Kept duration if the current selection were confirmed now. */
+    fun keptDurationAfterCut(): Long {
+        val inn = cutInSec
+        val out = cutOutSec
+        if (inn == null || out == null) return elapsedSeconds
+        return CutEditList.keptDurationSec(originalSeconds, excludedRanges + CutRange(inn, out))
+    }
+
+    /** Confirm: add only IN..OUT to the edit list, stay paused, shrink kept elapsed. */
+    fun confirmCutPreview() {
+        if (!canConfirmCut) return
+        val range = CutRange(cutInSec!!, cutOutSec!!)
+        excludedRanges = CutEditList.normalize(excludedRanges + range, originalSeconds)
+        elapsedSeconds = CutEditList.keptDurationSec(originalSeconds, excludedRanges)
         showCutPreview = false
-        statusMessage = "Fake cut confirmed — no data changed (Phase 5)"
+        cutInSec = null
+        cutOutSec = null
+        statusMessage = "Cut ${RecorderController.formatElapsed(range.durationSec)} saved to edit list"
     }
 
     /** One-second clock tick driven by the UI timer. Tests call this directly. */
@@ -163,12 +210,19 @@ class RecorderController(
                 if (countdownRemaining <= 0) {
                     countdownRemaining = 0
                     elapsedSeconds = 0L
+                    originalSeconds = 0L
+                    excludedRanges = emptyList()
+                    cutInSec = null
+                    cutOutSec = null
                     phase = RecorderPhase.RECORDING
                     engine.startRecording()
                     statusMessage = "Recording (fake)"
                 }
             }
-            RecorderPhase.RECORDING -> elapsedSeconds++
+            RecorderPhase.RECORDING -> {
+                originalSeconds++
+                elapsedSeconds++
+            }
             RecorderPhase.IDLE, RecorderPhase.PAUSED -> Unit
         }
     }
@@ -183,6 +237,10 @@ class RecorderController(
         phase = RecorderPhase.IDLE
         countdownRemaining = 0
         elapsedSeconds = 0L
+        originalSeconds = 0L
+        excludedRanges = emptyList()
+        cutInSec = null
+        cutOutSec = null
         showCutPreview = false
         statusMessage = "Saved fake recording ${formatElapsed(recording.durationSeconds)}"
     }
@@ -209,9 +267,9 @@ class RecorderController(
         frame = FrameGeometry.preset(preset, containerWidthPx, containerHeightPx)
     }
 
-    /** Fake preview window: last 30 s (or whole recording) in total elapsed time. */
+    /** Preview window: last 30 content seconds in original-timeline coordinates. */
     fun cutPreviewRange(): Pair<Long, Long> {
-        val end = elapsedSeconds
+        val end = originalSeconds
         val start = if (end > CUT_PREVIEW_SECONDS) end - CUT_PREVIEW_SECONDS else 0L
         return start to end
     }

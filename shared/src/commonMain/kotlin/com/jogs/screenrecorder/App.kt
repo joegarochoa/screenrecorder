@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -190,23 +191,40 @@ private fun RecorderScreen() {
 
     if (controller.showCutPreview) {
         val (previewStart, previewEnd) = controller.cutPreviewRange()
+        val inn = controller.cutInSec ?: previewStart
+        val out = controller.cutOutSec ?: previewEnd
         AlertDialog(
             onDismissRequest = { controller.cancelCutPreview() },
-            title = { Text("Cut last 30 seconds (fake preview)") },
+            title = { Text("Cut last 30 seconds") },
             text = {
                 Column {
-                    Text("Nothing is cut yet.")
-                    Text(
-                        "Preview: ${RecorderController.formatElapsed(previewStart)} – " +
-                            "${RecorderController.formatElapsed(previewEnd)} of " +
-                            "${RecorderController.formatElapsed(controller.elapsedSeconds)} elapsed",
-                    )
-                    Text("Phase 5 will let you choose any IN–OUT range here.")
+                    Text("Nothing is cut yet. Choose IN–OUT inside the preview:")
+                    Text("IN: ${RecorderController.formatElapsed(inn)}")
+                    if (previewEnd > previewStart) {
+                        Slider(
+                            value = inn.toFloat(),
+                            onValueChange = { controller.setCutIn(it.toLong()) },
+                            valueRange = previewStart.toFloat()..previewEnd.toFloat(),
+                        )
+                    }
+                    Text("OUT: ${RecorderController.formatElapsed(out)}")
+                    if (previewEnd > previewStart) {
+                        Slider(
+                            value = out.toFloat(),
+                            onValueChange = { controller.setCutOut(it.toLong()) },
+                            valueRange = previewStart.toFloat()..previewEnd.toFloat(),
+                        )
+                    }
+                    Text("Remove: ${RecorderController.formatElapsed(maxOf(0L, out - inn))}")
+                    Text("Kept after cut: ${RecorderController.formatElapsed(controller.keptDurationAfterCut())}")
                 }
             },
             confirmButton = {
-                Button(onClick = { controller.confirmCutPreview() }) {
-                    Text("Confirm cut (fake)")
+                Button(
+                    onClick = { controller.confirmCutPreview() },
+                    enabled = controller.canConfirmCut,
+                ) {
+                    Text("Confirm cut")
                 }
             },
             dismissButton = {
