@@ -15,7 +15,9 @@
 //
 
 import AVFoundation
+import CoreImage
 import CoreMedia
+import CoreVideo
 import Foundation
 import ReplayKit
 
@@ -26,7 +28,46 @@ enum BroadcastCommandName {
     static let pause = "com.jogs.screenrecorder.broadcast.pause"
     static let resume = "com.jogs.screenrecorder.broadcast.resume"
     static let stop = "com.jogs.screenrecorder.broadcast.stop"
-    static let all: [String] = [pause, resume, stop]
+    static let cropFull = "com.jogs.screenrecorder.broadcast.crop.full"
+    static let cropHalf = "com.jogs.screenrecorder.broadcast.crop.half"
+    static let all: [String] = [pause, resume, stop, cropFull, cropHalf]
+}
+
+/// Normalized crop rectangle (0..1, origin top-left) — same model as the
+/// shared Kotlin CropFrame. Mirrored by Kotlin CropEncodePlanner (the
+/// extension cannot link the Shared framework).
+struct BroadcastCropRect: Equatable {
+    var x: Double
+    var y: Double
+    var width: Double
+    var height: Double
+
+    static let full = BroadcastCropRect(x: 0, y: 0, width: 1, height: 1)
+    /// Centered half-size frame for the full-vs-half benchmark skeleton.
+    static let half = BroadcastCropRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5)
+
+    var isFull: Bool { self == .full }
+}
+
+/// Encoder geometry for a crop: pixel rect origin is bottom-left in
+/// CoreImage coordinates; size is floored to even H.264 dimensions.
+enum CropPlanner {
+    static func pixelRect(sourceWidth: Int, sourceHeight: Int, crop: BroadcastCropRect) -> CGRect {
+        let w = max(2, Int(Double(sourceWidth) * crop.width) & ~1)
+        let h = max(2, Int(Double(sourceHeight) * crop.height) & ~1)
+        let x = min(max(0, Int(Double(sourceWidth) * crop.x)), sourceWidth - w)
+        let topY = min(max(0, Int(Double(sourceHeight) * crop.y)), sourceHeight - h)
+        let yBottomLeft = sourceHeight - topY - h
+        return CGRect(x: x, y: yBottomLeft, width: w, height: h)
+    }
+
+    /// Rough bitrate scaled by cropped area vs full frame (benchmark skeleton).
+    static func bitrateBps(sourceWidth: Int, sourceHeight: Int, crop: BroadcastCropRect) -> Int {
+        let fullArea = Double(max(1, sourceWidth * sourceHeight))
+        let cropArea = Double(max(1, sourceWidth) * max(1, sourceHeight)) * crop.width * crop.height
+        let scale = min(1.0, max(0.05, cropArea / fullArea))
+        return Int(8_000_000.0 * scale)
+    }
 }
 
 /// Shared App Group container (Phase 2B). Until provisioned,
@@ -58,9 +99,13 @@ final class SegmentWriter {
     private let queue = DispatchQueue(label: "com.jogs.screenrecorder.segmentwriter")
     private var writer: AVAssetWriter?
     private var videoInput: AVAssetWriterInput?
+    private var pixelAdaptor: AVAssetWriterInputPixelBufferAdaptor?
     private var segmentIndex = 0
     private var segmentStartTime: CMTime?
     private var finishedFileNames: [String] = []
+    /// Phase 4 crop state (queue-confined). Full = passthrough path.
+    private var cropRect: BroadcastCropRect = .full
+    private let ciContext = CIContext(options: [.cacheIntermediates: false])
 
     // Phase 3 pause state (queue-confined).
     private var isPaused = false
@@ -113,6 +158,16 @@ final class SegmentWriter {
         }
     }
 
+    /// Change crop for subsequent segments (encoder size is per-segment).
+    func setCrop(_ rect: BroadcastCropRect) {
+        queue.async { [weak self] in
+            guard let self, rect != self.cropRect else { return }
+            self.cropRect = rect
+            self.finishCurrentSegment() // next sample starts encoded at the new size
+            self.writeStatus(event: "cropChanged")
+        }
+    }
+
     func appendVideoSample(_ sampleBuffer: CMSampleBuffer) {
         queue.async { [weak self] in
             guard let self else { return }
@@ -130,16 +185,30 @@ final class SegmentWriter {
             }
             self.lastAdjustedPTS = adjustedPTS
 
-            if self.writer == nil {
-                self.startSegment(with: adjustedBuffer, adjustedPTS: adjustedPTS)
-            } else if let start = self.segmentStartTime,
-                      CMTimeGetSeconds(CMTimeSubtract(adjustedPTS, start)) >= 10,
-                      Self.isSyncSample(sampleBuffer) {
-                self.finishCurrentSegment()
-                self.startSegment(with: adjustedBuffer, adjustedPTS: adjustedPTS)
+            if self.cropRect.isFull {
+                // Passthrough path (Phase 2A): compressed samples, no re-encode.
+                if self.writer == nil {
+                    self.startSegment(with: adjustedBuffer, adjustedPTS: adjustedPTS)
+                } else if let start = self.segmentStartTime,
+                          CMTimeGetSeconds(CMTimeSubtract(adjustedPTS, start)) >= 10,
+                          Self.isSyncSample(sampleBuffer) {
+                    self.finishCurrentSegment()
+                    self.startSegment(with: adjustedBuffer, adjustedPTS: adjustedPTS)
+                }
+                guard let input = self.videoInput, input.isReadyForMoreMediaData else { return }
+                input.append(adjustedBuffer)
+            } else {
+                // Crop-before-encode path (Phase 4): crop pixels, encode at cropped size.
+                guard let pixelBuffer = CMSampleBufferGetImageBuffer(adjustedBuffer) else { return }
+                if self.writer == nil {
+                    self.startCroppedSegment(sourcePixelBuffer: pixelBuffer, adjustedPTS: adjustedPTS)
+                } else if let start = self.segmentStartTime,
+                          CMTimeGetSeconds(CMTimeSubtract(adjustedPTS, start)) >= 10 {
+                    self.finishCurrentSegment()
+                    self.startCroppedSegment(sourcePixelBuffer: pixelBuffer, adjustedPTS: adjustedPTS)
+                }
+                self.appendCropped(pixelBuffer, adjustedPTS: adjustedPTS)
             }
-            guard let input = self.videoInput, input.isReadyForMoreMediaData else { return }
-            input.append(adjustedBuffer)
         }
     }
 
@@ -160,6 +229,7 @@ final class SegmentWriter {
             "date": ISO8601DateFormatter().string(from: Date()),
             "paused": isPaused,
             "totalPausedSeconds": CMTimeGetSeconds(totalPausedDuration),
+            "crop": ["x": cropRect.x, "y": cropRect.y, "width": cropRect.width, "height": cropRect.height],
         ]
         if let first = firstAdjustedPTS, let last = lastAdjustedPTS {
             payload["elapsedSeconds"] = CMTimeGetSeconds(CMTimeSubtract(last, first))
@@ -203,11 +273,76 @@ final class SegmentWriter {
         }
     }
 
+    private func startCroppedSegment(sourcePixelBuffer: CVPixelBuffer, adjustedPTS: CMTime) {
+        let srcW = CVPixelBufferGetWidth(sourcePixelBuffer)
+        let srcH = CVPixelBufferGetHeight(sourcePixelBuffer)
+        let rect = CropPlanner.pixelRect(sourceWidth: srcW, sourceHeight: srcH, crop: cropRect)
+        let encW = Int(rect.width)
+        let encH = Int(rect.height)
+        segmentIndex += 1
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let name = "segment-\(segmentIndex)-\(formatter.string(from: Date())).mov"
+        let url = BroadcastContainer.directory().appendingPathComponent(name)
+        do {
+            let assetWriter = try AVAssetWriter(outputURL: url, fileType: .mov)
+            let outputSettings: [String: Any] = [
+                AVVideoCodecKey: AVVideoCodecType.h264,
+                AVVideoWidthKey: encW,
+                AVVideoHeightKey: encH,
+                AVVideoCompressionPropertiesKey: [
+                    AVVideoAverageBitRateKey: CropPlanner.bitrateBps(sourceWidth: srcW, sourceHeight: srcH, crop: cropRect),
+                    AVVideoExpectedSourceFrameRateKey: 30,
+                    AVVideoMaxKeyFrameIntervalKey: 60,
+                ],
+            ]
+            let input = AVAssetWriterInput(mediaType: .video, outputSettings: outputSettings)
+            input.expectsMediaDataInRealTime = true
+            let adaptor = AVAssetWriterInputPixelBufferAdaptor(
+                assetWriterInput: input,
+                sourcePixelBufferAttributes: [
+                    kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                    kCVPixelBufferWidthKey as String: encW,
+                    kCVPixelBufferHeightKey as String: encH,
+                ]
+            )
+            guard assetWriter.canAdd(input) else { return }
+            assetWriter.add(input)
+            guard assetWriter.startWriting() else {
+                NSLog("SegmentWriter(crop): startWriting failed: \(String(describing: assetWriter.error))")
+                return
+            }
+            assetWriter.startSession(atSourceTime: adjustedPTS)
+            writer = assetWriter
+            videoInput = input
+            pixelAdaptor = adaptor
+            segmentStartTime = adjustedPTS
+            NSLog("SegmentWriter(crop): started \(name) \(encW)x\(encH)")
+        } catch {
+            NSLog("SegmentWriter(crop): failed: \(error)")
+        }
+    }
+
+    private func appendCropped(_ sourcePixelBuffer: CVPixelBuffer, adjustedPTS: CMTime) {
+        guard let adaptor = pixelAdaptor, let input = videoInput, input.isReadyForMoreMediaData,
+              let pool = adaptor.pixelBufferPool else { return }
+        let srcW = CVPixelBufferGetWidth(sourcePixelBuffer)
+        let srcH = CVPixelBufferGetHeight(sourcePixelBuffer)
+        let rect = CropPlanner.pixelRect(sourceWidth: srcW, sourceHeight: srcH, crop: cropRect)
+        var outBuffer: CVPixelBuffer?
+        guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &outBuffer) == kCVReturnSuccess,
+              let out = outBuffer else { return }
+        let cropped = CIImage(cvPixelBuffer: sourcePixelBuffer).cropped(to: rect)
+        ciContext.render(cropped, to: out)
+        adaptor.append(out, withPresentationTime: adjustedPTS)
+    }
+
     private func finishCurrentSegment() {
         guard let finishingWriter = writer, let input = videoInput, let url = finishingWriter.outputURL as URL? else { return }
         input.markAsFinished()
         writer = nil
         videoInput = nil
+        pixelAdaptor = nil
         segmentStartTime = nil
         finishedFileNames.append(url.lastPathComponent)
         finishingWriter.finishWriting {
@@ -309,6 +444,10 @@ class SampleHandler: RPBroadcastSampleHandler {
             // Finishes the current segment/file. Terminating the broadcast
             // itself remains the system picker's job (Phase 2B device test).
             segmentWriter.finishBroadcast()
+        case BroadcastCommandName.cropFull:
+            segmentWriter.setCrop(.full)
+        case BroadcastCommandName.cropHalf:
+            segmentWriter.setCrop(.half)
         default:
             break
         }

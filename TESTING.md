@@ -74,6 +74,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 2A | GitHub Actions run 52454188048 (commit `49ad9fc`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Job cancelled while queued (~15 min, no steps executed, no artifacts) — runner capacity, not a code failure. Rerun triggered by the docs commit recording this row |
 | 2026-12-29 | 2A | GitHub Actions run 52456900469 (commit `413969a`, rerun) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Again cancelled while queued (~15 min, no steps executed) — `macos-15` runner capacity. Not a code failure |
 | 2026-12-29 | 2A | Local cross-compile of both extension targets (`xcodebuild -target … -sdk iphoneos`, unsigned) | Intel Mac, Xcode 16.4 | PASS | agent | Both **BUILD SUCCEEDED** for arm64 device after fixing one Swift error (`kCMSampleBufferAttachmentKey_NotSync` not in Swift scope → dictionary key check). App-target compile still requires ARM CI (Kotlin framework, Intel host unsupported) |
+| 2026-12-30 | 4 | Local verification: extension device build, app stub scheme build, typecheck, `:shared:testAndroidHostTest --offline` | Intel Mac, Xcode 16.4 | PASS | agent | Extension BUILD SUCCEEDED (after `sourcePixelBufferAttributes` label fix); app stub BUILD SUCCEEDED both appex embedded; 33 tests PASS (5 new planner tests). Phase 3 CI run for `b66834f` still queued at this time — Phase 4 commit held local-only to avoid cancelling it via workflow concurrency |
 | 2026-12-29 | 2A | GitHub Actions run 52459599713 (commit `fef8262`, `macos-15`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Third consecutive queue cancellation (~15 min queued, no steps). Workflow runner switched to `macos-latest` (macos-26 ARM pool) and rerun triggered by this commit |
 | 2026-12-29 | 2A | GitHub Actions run 52462238355 (commit `a0216c9`, `macos-latest`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Fourth consecutive queue cancellation (~15 min queued, no steps). Retry loop stopped; next verification via owner Re-run button on the run page at a less saturated time or a later trigger. Local extension builds already PASS (above) |
 | 2026-12-29 | 2A | GitHub Actions run 52475206799 (commit `a85740b`, `macos-latest`) | GitHub ARM runner | FAIL | agent (API-monitored) | Executed after ~11 min queue: iOS tests PASS, **Build iosApp step FAIL exit 65** (annotations give no compiler detail). Runner switched back to `macos-15` (Xcode 16.4, proven in Phase 0/1) and rerun triggered by the commit recording this |
@@ -139,6 +140,16 @@ Manual/device script (real iPad, needs Phase 2B signed build): start broadcast f
 - [x] Local builds: both extension targets BUILD SUCCEEDED (device, unsigned); app scheme stub-framework build SUCCEEDED with both appex embedded; ContentView typecheck passes
 - [ ] ARM CI run success for Phase 3 code (pending push) + owner screenshot visual at gate
 - [ ] Real-iPad pause test — NOT_RUN/deferred to Phase 2B (paid App Group + signed device build)
+
+### Phase 4 — Crop-before-encode iOS, free skeleton (implemented locally, CI push held)
+
+Scope on free signing: pixel-buffer crop path in the extension (CoreImage crop -> H.264 encode at cropped even size), passthrough retained for full frame; crop rect switched by app commands (crop.full/crop.half) and takes effect on the next segment. Real benchmark (full vs half file size/CPU) needs a device recording — deferred to Phase 2B, NOT_RUN.
+
+- [x] Swift CropPlanner + cropped segment writer (adaptor pool, area-scaled bitrate); Kotlin CropEncodePlanner mirror
+- [x] Local builds: extension device BUILD SUCCEEDED; app stub scheme BUILD SUCCEEDED with both appex; app typecheck passes
+- [x] Unit tests: 33 total host tests PASS (5 new CropEncodePlannerTest)
+- [ ] ARM CI run for Phase 4 code — push held until Phase 3 run (b66834f) completes, because workflow concurrency would cancel the queued Phase 3 run
+- [ ] Real-device benchmark (half-frame notably smaller, controls outside crop absent) — NOT_RUN/deferred to Phase 2B
 
 ## 5. Known testing limits
 
