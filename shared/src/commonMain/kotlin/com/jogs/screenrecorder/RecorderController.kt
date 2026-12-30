@@ -17,6 +17,8 @@ interface RecorderEngine {
 }
 
 class FakeRecorderEngine : RecorderEngine {
+    /** Unfinished segments a later launch can recover (Phase 7 skeleton). */
+    var unfinishedRecordings: List<FakeRecording> = emptyList()
     var startCalls = 0
         private set
     var pauseCalls = 0
@@ -78,6 +80,27 @@ class RecorderController(
     var watermark by mutableStateOf(WatermarkSettings())
         private set
 
+    // Phase 7 helper state (idle/paused-editable where noted).
+    var selectedQualityIndex by mutableStateOf(1)
+        private set
+    var micEnabled by mutableStateOf(false)
+        private set
+    var appAudioEnabled by mutableStateOf(false)
+        private set
+    var touchIndicatorEnabled by mutableStateOf(false)
+        private set
+    var gridGuidesEnabled by mutableStateOf(false)
+        private set
+    var autoSaveEnabled by mutableStateOf(true)
+        private set
+    var countdownOptionSec by mutableStateOf(3)
+        private set
+    var filenameTemplate by mutableStateOf("screenrecorder-{index}-{seconds}s")
+        private set
+
+    val canChangeQuality: Boolean
+        get() = phase == RecorderPhase.IDLE || phase == RecorderPhase.PAUSED
+
     val isFrameEditing: Boolean get() = !frameLocked
     val canToggleLock: Boolean get() = true
     val canPressStartStop: Boolean get() = frameLocked
@@ -112,10 +135,14 @@ class RecorderController(
         if (!frameLocked) return
         when (phase) {
             RecorderPhase.IDLE -> {
-                phase = RecorderPhase.COUNTDOWN
-                countdownRemaining = COUNTDOWN_SECONDS
-                showCutPreview = false
-                statusMessage = "Starting in $COUNTDOWN_SECONDS…"
+                if (countdownOptionSec <= 0) {
+                    beginRecording()
+                } else {
+                    phase = RecorderPhase.COUNTDOWN
+                    countdownRemaining = countdownOptionSec
+                    showCutPreview = false
+                    statusMessage = "Starting in $countdownOptionSec…"
+                }
             }
             RecorderPhase.COUNTDOWN -> {
                 phase = RecorderPhase.IDLE
@@ -211,14 +238,7 @@ class RecorderController(
                 }
                 if (countdownRemaining <= 0) {
                     countdownRemaining = 0
-                    elapsedSeconds = 0L
-                    originalSeconds = 0L
-                    excludedRanges = emptyList()
-                    cutInSec = null
-                    cutOutSec = null
-                    phase = RecorderPhase.RECORDING
-                    engine.startRecording()
-                    statusMessage = "Recording (fake)"
+                    beginRecording()
                 }
             }
             RecorderPhase.RECORDING -> {
@@ -226,6 +246,72 @@ class RecorderController(
                 elapsedSeconds++
             }
             RecorderPhase.IDLE, RecorderPhase.PAUSED -> Unit
+        }
+    }
+
+    private fun beginRecording() {
+        elapsedSeconds = 0L
+        originalSeconds = 0L
+        excludedRanges = emptyList()
+        cutInSec = null
+        cutOutSec = null
+        showCutPreview = false
+        phase = RecorderPhase.RECORDING
+        engine.startRecording()
+        statusMessage = "Recording (fake)"
+    }
+
+    // Phase 7 helpers.
+
+    fun selectQuality(index: Int, optionCount: Int) {
+        if (!canChangeQuality || optionCount <= 0) return
+        selectedQualityIndex = index.coerceIn(0, optionCount - 1)
+    }
+
+    fun setMic(enabled: Boolean) { micEnabled = enabled }
+    fun setAppAudio(enabled: Boolean) { appAudioEnabled = enabled }
+    fun setTouchIndicator(enabled: Boolean) { touchIndicatorEnabled = enabled }
+    fun setGridGuides(enabled: Boolean) { gridGuidesEnabled = enabled }
+    fun setAutoSave(enabled: Boolean) { autoSaveEnabled = enabled }
+
+    fun cycleCountdownOption() {
+        if (phase != RecorderPhase.IDLE) return
+        countdownOptionSec = when (countdownOptionSec) {
+            0 -> 3
+            3 -> 5
+            else -> 0
+        }
+        statusMessage = "Countdown option: ${countdownOptionSec}s"
+    }
+
+    fun updateFilenameTemplate(template: String) {
+        if (phase != RecorderPhase.IDLE) return
+        filenameTemplate = template
+    }
+
+    fun filenameForRecording(index: Int, durationSec: Long): String =
+        RecordingHelpers.filenameFor(filenameTemplate, index, durationSec)
+
+    fun onInterruption() {
+        if (phase == RecorderPhase.RECORDING) {
+            pressPauseResume()
+            statusMessage = "Paused by interruption (fake)"
+        }
+    }
+
+    fun onRotationChanged() {
+        if (phase == RecorderPhase.RECORDING) {
+            pressPauseResume()
+            statusMessage = "Paused by rotation (fake)"
+        }
+    }
+
+    /** Append fake unfinished segments recovered by the engine (Phase 7 skeleton). */
+    fun recoverUnfinishedSegments() {
+        val recovered = (engine as? FakeRecorderEngine)?.unfinishedRecordings.orEmpty()
+        if (recovered.isNotEmpty()) {
+            recordings = recordings + recovered
+            statusMessage = "Recovered ${recovered.size} unfinished recording(s)"
         }
     }
 

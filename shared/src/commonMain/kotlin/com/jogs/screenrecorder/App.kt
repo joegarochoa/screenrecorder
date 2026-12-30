@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -98,6 +101,41 @@ private fun RecorderScreen() {
             Text("Fake recorder preview")
         }
 
+        if (controller.gridGuidesEnabled) {
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = maxWidth / 3)
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .background(Color.White.copy(alpha = 0.5f)),
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = maxWidth * 2 / 3)
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .background(Color.White.copy(alpha = 0.5f)),
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(y = maxHeight / 3)
+                    .height(1.dp)
+                    .fillMaxWidth()
+                    .background(Color.White.copy(alpha = 0.5f)),
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(y = maxHeight * 2 / 3)
+                    .height(1.dp)
+                    .fillMaxWidth()
+                    .background(Color.White.copy(alpha = 0.5f)),
+            )
+        }
+
         FrameOverlay(
             controller = controller,
             containerWPx = containerWPx,
@@ -158,6 +196,60 @@ private fun RecorderScreen() {
                 }
             }
             Spacer(modifier = Modifier.size(8.dp))
+            // Phase 7 helper toggles (quality editable only Idle/Paused).
+            val qualityOptions = QualityLadder.optionsFor(
+                (controller.frame.width * containerWPx).toInt(),
+                (controller.frame.height * containerHPx).toInt(),
+            )
+            val qualityIndex = controller.selectedQualityIndex.coerceIn(
+                0, maxOf(0, qualityOptions.lastIndex),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = {
+                        if (qualityOptions.isNotEmpty()) {
+                            controller.selectQuality((qualityIndex + 1) % qualityOptions.size, qualityOptions.size)
+                        }
+                    },
+                    enabled = controller.canChangeQuality,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text("Quality: ${qualityOptions.getOrNull(qualityIndex)?.label ?: "-"}", fontSize = 12.sp)
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = { controller.cycleCountdownOption() },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text("Countdown ${controller.countdownOptionSec}s", fontSize = 12.sp)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = { controller.setTouchIndicator(!controller.touchIndicatorEnabled) },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(if (controller.touchIndicatorEnabled) "Touch On" else "Touch Off", fontSize = 12.sp)
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = { controller.setGridGuides(!controller.gridGuidesEnabled) },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(if (controller.gridGuidesEnabled) "Grid On" else "Grid Off", fontSize = 12.sp)
+                }
+            }
+            if (controller.touchIndicatorEnabled && controller.phase == RecorderPhase.RECORDING) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .offset(y = (-90).dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, Color.Red, CircleShape),
+                )
+            }
+            Spacer(modifier = Modifier.size(8.dp))
             if (!controller.frameLocked) {
                 Row {
                     FramePreset.entries.forEach { preset ->
@@ -189,13 +281,23 @@ private fun RecorderScreen() {
                 )
             }
             Text(controller.statusMessage, style = MaterialTheme.typography.bodySmall)
-            val latest = controller.recordings.lastOrNull()
-            if (latest != null) {
+            if (controller.recordings.isNotEmpty()) {
                 Text(
-                    "Saved: ${controller.recordings.size} fake recording(s), latest " +
-                        "${RecorderController.formatElapsed(latest.durationSeconds)} • ${latest.sizeBytes / 1024} KB",
+                    "Recordings (${controller.recordings.size}) — Phase 8 library (fake files)",
                     style = MaterialTheme.typography.bodySmall,
                 )
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.height(96.dp),
+                ) {
+                    items(controller.recordings.size) { index ->
+                        val rec = controller.recordings[index]
+                        Text(
+                            "${controller.filenameForRecording(index + 1, rec.durationSeconds)} • " +
+                                "${RecorderController.formatElapsed(rec.durationSeconds)} • ${rec.sizeBytes / 1024} KB",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
             }
         }
 
