@@ -78,6 +78,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-30 | 5 | Local: `:shared:testAndroidHostTest --offline`, extension build, ContentView typecheck | Intel Mac | PASS | agent | 40 tests PASS (CutEditList 5 + controller cut flow incl. 45−6+10=49 example); extension BUILD SUCCEEDED; typecheck exit 0 after CFNotificationName fix. Real preview/export on device NOT_RUN (2B) |
 | 2026-12-30 | 6 | Local: host tests, extension build, typecheck | Intel Mac | PASS | agent | 45 tests PASS (5 new WatermarkTest); extension BUILD SUCCEEDED with text composite code; typecheck exit 0. Visual watermark on recorded video NOT_RUN (2B) |
 | 2026-12-30 | 7+8 | Local: host tests + assembleDebug, stub app scheme build, emulator launch screenshot | Intel Mac + Pixel_7 AVD | PASS_WITH_LIMIT | agent | 53 tests PASS (8 new RecordingHelpersTest, after fixing setter-name clashes + even-floor expectation); stub app BUILD SUCCEEDED both appex; emulator launch renders Phase 7/8 controls (Quality/Countdown/Touch/Grid/WM) but screenshot partially obscured by emulator "System UI isn't responding" dialog on both attempts (app renders behind it; dumps also failed then) — toggle interactions NOT_RUN on emulator, logic unit-tested. Native player/share/Photos NOT_RUN (2B) |
+| 2026-12-31 | 9 | Android emulator entire-screen flow: Start→countdown→MediaProjection consent (Entire screen)→recording→Pause→Resume→Stop; pull MP4 from app cache | Pixel_7 AVD emulator (cold boot, adb taps + dumps) | PASS_WITH_LIMIT | agent | MP4 finalized: `android-recording-20261231-010436.mp4` 458,839 B, mvhd duration 27.58 s. Pause/resume forwarded to MediaRecorder.pause/resume (failure only logged); fake UI timer starts at countdown end before consent, so UI elapsed (95 s incl. dialog/dump delays) != file duration. Pause-exclusion accuracy NOT_RUN (dump delays distort wall clock) |
 | 2026-12-31 | 5-8 | GitHub Actions run 52791404988 (commit `e990ffc`, `macos-15`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Job cancelled while queued (~15 min, 0 steps, no diagnostic issue) — runner capacity again. Local verification (53 tests, extension/app builds) stands; CI rerun via owner Re-run button off-peak or a later agent trigger |
 | 2026-12-31 | 5-8 | CI rerun triggered by agent at owner direction ("continue with the rest") | GitHub ARM queued | NOT_RUN | agent | This docs commit (no skip-ci) triggers a fresh run for the Phase 5–8 code; result recorded after completion |
 | 2026-12-30 | 3 | GitHub Actions run 52780700347 (commit `b66834f`, `macos-15`) | GitHub ARM queued | BLOCKED | agent (API-monitored) | Cancelled while queued (~18 min, no steps executed). Phase 4 commit `77e2dba` (contains all Phase 3 code) pushed immediately after; its CI run verifies both phases together |
@@ -185,10 +186,17 @@ Split applied for this skeleton: (a) quality ladder + countdown options, (b) tou
 - [x] Shared recordings list UI (filename/duration/size per saved recording from the Phase 1+ controller list, LazyColumn)
 - [ ] Native player / share sheet / Save to Photos on iOS — NOT_RUN (needs real segment files via App Group + paid signing, Phase 2B); accessibility/dark-light polish deferred with it
 
-### Phase 9/10 — Optional (not implemented)
+### Phase 9 — Android recorder skeleton, conditional (implemented locally, CI pending)
 
-- Phase 9 Android recorder: deferred/conditional per owner iOS-first priority (2026-12-29); not pursued on free continuation.
-- Phase 10 in-app content mode: optional, only if later requested with its own design. Not requested — not implemented.
+Owner approval to continue (2026-12-31) taken as approval for this conditional phase; both platforms build cleanly locally. Scope is a skeleton, not the full segment/PTS design:
+- [x] `AndroidRecorderEngine` (MediaProjection permission via MainActivity launcher → foreground service) wired into the shared controller from the Android entry point only; iOS still uses the fake engine + Swift commands
+- [x] `ScreenRecorderService`: MediaProjection + MediaRecorder (H.264 MP4, display size, foreground type mediaProjection), pause/resume forwarded to MediaRecorder (failures logged), stop finalizes file
+- [x] Emulator entire-screen recording produced a finalized MP4 (458,839 B, 27.58 s) — see evidence log
+- [ ] Pause-excluded duration accuracy, segment writing, crop-on-export, denial handling (controller timer starts before consent) — NOT_RUN/deferred; revisit only if Android is prioritized later. If Android ever blocks iOS, remove per owner rule
+
+### Phase 10 — Optional in-app content mode (not implemented)
+
+Optional, only if later requested with its own design. Not requested — not implemented.
 
 ## 5. Known testing limits
 

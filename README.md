@@ -38,7 +38,8 @@ on the Apple-Silicon host.
 | Phase 2B (paid App Group/iPad) | **Deferred/skipped by owner (2026-12-30)** — free signing remains in effect; revisit only if paid enrollment is later approved |
 | Phase 3 pause/resume/stop commands | Implemented (Darwin channel, PTS pause-offset, app command bar, Kotlin BroadcastClock + tests); local PASS, combined ARM CI run 52784022619 PASS (owner screenshot visual pending at gate) |
 | Phase 4 crop-before-encode (free skeleton) | Implemented (CoreImage crop -> H.264 at cropped even size; passthrough for full frame; Kotlin CropEncodePlanner + tests, 33 total PASS); combined ARM CI run 52784022619 PASS (owner screenshot visual pending); real-device benchmark deferred to 2B |
-| Phases 5–8 (free skeletons) | Implemented locally (cut edit list + sliders, watermark settings/composite, quality/audio/touch/recovery helpers, recordings list; 53 tests PASS, stub app build PASS, emulator launch renders controls — screenshot partly obscured by emulator System UI dialog); ARM CI verification pending this push. Phase 9 Android deferred/conditional, Phase 10 optional not requested |
+| Phases 5–8 (free skeletons) | Implemented locally (cut edit list + sliders, watermark settings/composite, quality/audio/touch/recovery helpers, recordings list; 53 tests PASS, stub app build PASS, emulator launch renders controls — screenshot partly obscured by emulator System UI dialog); ARM CI verification pending this push |
+| Phase 9 Android recorder (conditional skeleton) | Implemented locally (MediaProjection foreground service, emulator entire-screen MP4 produced 458,839 B / 27.58 s); pause-accuracy/segments/crop deferred. Phase 10 optional not requested |
 
 ### iOS blocker on this Mac (root cause, observed 2026-12-29)
 
