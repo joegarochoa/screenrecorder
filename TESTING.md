@@ -85,6 +85,7 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 | 2026-12-29 | 2A | GitHub Actions run 52475206799 (commit `a85740b`, `macos-latest` — first run to actually execute) | GitHub ARM runner | FAIL | agent (API-monitored) | Steps passed through iOS tests; **Build iosApp step failed**. Local follow-up found the likely cause in `ContentView.swift`: `RPSystemBroadcastPickerView` is a `UIView` (not `UIViewController` as coded) and has no `showsTitleLabel` property. Fixed to `UIViewRepresentable`; local `swiftc -typecheck` with a stub Shared module then passes (exit 0) |
 | 2026-12-29 | 2A | Xcode provisioning profiles generated (3, one per target) | Intel Mac, Xcode | PASS | agent (checked) | Created 2026-12-29, expire 2027-01-05 (free Personal Team 7-day profiles), team `3X7Y747STH`, 1 registered device each (Jogs-iPad) |
 | 2026-12-29 | 2A | Owner confirms Xcode Signing OK; iPad disconnected after pairing/profiles verified | Intel Mac + Jogs-iPad (iPad Pro 12.9" 5th gen, iPadOS 27.2.1, Developer Mode enabled via devicectl) | PASS | owner + agent (checked) | Signing status cleared in Xcode; profiles/team/cert verified locally before disconnect. This commit triggers the next CI attempt for Phase 2A code |
+| 2026-12-29 | 2A | GitHub Actions run 52534151580 (commit `4bf9021`, `macos-15` + `ARCHS=arm64` + pipefail) | GitHub ARM runner | PASS | agent (API-monitored) | **All steps success**: iOS tests, Xcode build (Kotlin embed script now passes with arm64-only arch), Verify appex, simulator launch + screenshot. Artifacts: `iosApp-simulator` (13,671,013 B), `iosApp-simulator-launch-screenshot` (109,635 B). Agent visual NOT_RUN (artifact API 401) — owner visual check at gate |
 
 ## 4. Phase checklists
 
@@ -121,8 +122,8 @@ Results (2026-12-29, agent, Pixel_7 emulator + unit tests):
 - [x] Picker bridge in app (`RPSystemBroadcastPickerView`, preferred extension = main target bundle ID, microphone hidden Phase 2A)
 - [x] Swift syntax parse passes locally for all three Swift files; no duplicate object IDs in pbxproj
 - [x] Local cross-compile of both extension targets for iOS device (arm64, unsigned) — BUILD SUCCEEDED on Intel Xcode after the NotSync-key fix
-- [ ] ARM CI run success for Phase 2A code (queue cancellations: 52454188048, 52456900469, 52459599713, 52462238355, 52489261579; executed Build-step failures: 52475206799 + 52478366392 on `macos-latest`, 52522900960 + 52526796320 on `macos-15` — the latter exposed by diagnostic issue #1 as the Kotlin script rejecting generic-destination `x86_64` arch, masked by `tee`. Workflow now forces `ARCHS=arm64` + `pipefail`; rerun triggered by the commit recording this)
-- [ ] CI artifact contains both `.appex` bundles (new workflow verify step)
+- [x] ARM CI run success for Phase 2A code (run 52534151580 on `macos-15` with `ARCHS=arm64` + `pipefail` — all steps success; earlier cancellations/failures recorded in the evidence log above, root-caused via diagnostic issue #1)
+- [x] CI artifact contains both `.appex` bundles (Verify step success on run 52534151580; app artifact 13,671,013 B)
 - [ ] Owner visual: CI launch screenshot shows picker button (artifact on the successful run page)
 - [ ] Real-iPad recording — NOT_RUN/deferred to Phase 2B (paid App Group provisioning + signing decision revisit)
 
