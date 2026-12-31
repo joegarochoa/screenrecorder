@@ -90,23 +90,31 @@ jobs:
 
       - name: Launch app in iOS Simulator and capture screenshot
         run: |
-          SIM_UDID="$(xcrun simctl list devices available | sed -n 's/.*iPhone[^)]* (\([0-9A-F-]\{36\}\)) (Shutdown).*/\1/p' | head -1)"
-          if [ -z "$SIM_UDID" ]; then
-            SIM_UDID="$(xcrun simctl list devices available | grep -Eo '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)"
-          fi
-          test -n "$SIM_UDID"
-          echo "Simulator UDID: $SIM_UDID"
-          APP="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
-          test -n "$APP"
-          xcrun simctl boot "$SIM_UDID"
-          xcrun simctl bootstatus "$SIM_UDID" -b
-          xcrun simctl install "$SIM_UDID" "$APP"
-          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
-          echo "Bundle ID: $BUNDLE_ID"
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-          sleep 5
-          xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/ios-simulator-launch.png"
-          ls -lh "$RUNNER_TEMP/ios-simulator-launch.png"
+          set -o pipefail
+          {
+            echo "== select simulator =="
+            SIM_UDID="$(xcrun simctl list devices available | sed -n 's/.*iPhone[^)]* (\([0-9A-F-]\{36\}\)) (Shutdown).*/\1/p' | head -1)"
+            if [ -z "$SIM_UDID" ]; then
+              SIM_UDID="$(xcrun simctl list devices available | grep -Eo '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)"
+            fi
+            test -n "$SIM_UDID"
+            echo "Simulator UDID: $SIM_UDID"
+            APP="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+            test -n "$APP"
+            echo "== boot =="
+            xcrun simctl boot "$SIM_UDID"
+            xcrun simctl bootstatus "$SIM_UDID" -b
+            echo "== install $APP =="
+            xcrun simctl install "$SIM_UDID" "$APP"
+            BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+            echo "Bundle ID: $BUNDLE_ID"
+            echo "== launch =="
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+            sleep 5
+            echo "== screenshot =="
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/ios-simulator-launch.png"
+            ls -lh "$RUNNER_TEMP/ios-simulator-launch.png"
+          } 2>&1 | tee "$RUNNER_TEMP/launch.log"
 
       - name: Upload simulator screenshot artifact
         uses: actions/upload-artifact@v4
@@ -185,6 +193,8 @@ jobs:
             APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit 2>/dev/null)" || true
             echo "APP_PATH=$APP_PATH"
             ls -la "$APP_PATH/PlugIns" 2>&1 | head -30 || true
+            echo '--- simulator launch log (tail 80) ---'
+            tail -80 "$RUNNER_TEMP/launch.log" 2>/dev/null || true
             echo '```'
           } > "$RUNNER_TEMP/diagnostic.md"
           gh issue create --repo "${{ github.repository }}" --title "CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md" || cat "$RUNNER_TEMP/diagnostic.md"
