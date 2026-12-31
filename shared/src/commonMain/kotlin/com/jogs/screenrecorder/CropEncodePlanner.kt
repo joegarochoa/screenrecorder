@@ -35,5 +35,8 @@ object CropEncodePlanner {
         return (FULL_FRAME_BITRATE_BPS * scale).toInt()
     }
 
-    const val FULL_FRAME_BITRATE_BPS = 8_000_000
+    // Built-in-recorder-class density (owner requirement 2027-01-01):
+    // at native crop resolution this keeps bits-per-pixel comparable
+    // to Apple's screen recording; file size grows accordingly.
+    const val FULL_FRAME_BITRATE_BPS = 24_000_000
 }

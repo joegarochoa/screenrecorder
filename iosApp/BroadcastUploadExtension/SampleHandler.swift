@@ -77,12 +77,15 @@ enum CropPlanner {
         return CGRect(x: x, y: yBottomLeft, width: w, height: h)
     }
 
-    /// Rough bitrate scaled by cropped area vs full frame (benchmark skeleton).
+    /// Built-in-recorder-class bitrate scaled by cropped area: native
+    /// crop resolution at comparable bits-per-pixel to Apple's screen
+    /// recording (owner requirement 2027-01-01). Mirrors Kotlin
+    /// CropEncodePlanner.FULL_FRAME_BITRATE_BPS.
     static func bitrateBps(sourceWidth: Int, sourceHeight: Int, crop: BroadcastCropRect) -> Int {
         let fullArea = Double(max(1, sourceWidth * sourceHeight))
         let cropArea = Double(max(1, sourceWidth) * max(1, sourceHeight)) * crop.width * crop.height
         let scale = min(1.0, max(0.05, cropArea / fullArea))
-        return Int(8_000_000.0 * scale)
+        return Int(24_000_000.0 * scale)
     }
 }
 
@@ -516,7 +519,7 @@ final class SegmentWriter {
                 AVVideoHeightKey: encH,
                 AVVideoCompressionPropertiesKey: [
                     AVVideoAverageBitRateKey: CropPlanner.bitrateBps(sourceWidth: srcW, sourceHeight: srcH, crop: cropRect),
-                    AVVideoExpectedSourceFrameRateKey: 30,
+                    AVVideoExpectedSourceFrameRateKey: 60,
                     AVVideoMaxKeyFrameIntervalKey: 60,
                 ],
             ]

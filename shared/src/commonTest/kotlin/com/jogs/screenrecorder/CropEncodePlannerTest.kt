@@ -42,6 +42,7 @@ class CropEncodePlannerTest {
         val full = CropEncodePlanner.estimatedBitrateBps(1920, 1080, CropFrame(0f, 0f, 1f, 1f))
         val half = CropEncodePlanner.estimatedBitrateBps(1920, 1080, CropFrame(0.25f, 0.25f, 0.5f, 0.5f))
         assertEquals(CropEncodePlanner.FULL_FRAME_BITRATE_BPS, full)
-        assertEquals(2_000_000, half)
+        assertEquals(24_000_000, full) // built-in-class reference bitrate
+        assertEquals(6_000_000, half)
     }
 }
