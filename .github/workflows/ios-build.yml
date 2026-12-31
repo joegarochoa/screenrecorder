@@ -128,6 +128,40 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Build iosApp for iOS Device (unsigned, for AltStore sideload)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedDataDevice" \
+            CODE_SIGNING_ALLOWED=NO \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild-device.log"
+
+      - name: Package unsigned device IPA
+        run: |
+          APP="$(find "$RUNNER_TEMP/DerivedDataDevice/Build/Products/Debug-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          echo "Device app: $APP"
+          find "$APP/PlugIns" -maxdepth 1 -name '*.appex' -print
+          test -d "$APP/PlugIns/BroadcastUploadExtension.appex"
+          test -d "$APP/PlugIns/BroadcastUploadExtensionSetupUI.appex"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/Payload/"
+          ditto -c -k --keepParent "$RUNNER_TEMP/Payload" "$RUNNER_TEMP/ScreenRecorder-unsigned.ipa"
+          ls -lh "$RUNNER_TEMP/ScreenRecorder-unsigned.ipa"
+
+      - name: Upload unsigned device IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iosApp-device-unsigned
+          path: ${{ runner.temp }}/ScreenRecorder-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Report failure diagnostics as an issue
         if: failure() && github.event_name != 'pull_request'
         env:
