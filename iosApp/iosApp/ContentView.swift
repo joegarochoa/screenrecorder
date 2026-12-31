@@ -22,6 +22,15 @@ struct BroadcastPickerView: UIViewRepresentable {
     /// AltStore/free-team re-signing prefixes the app ID with the team ID.
     var preferredExtension: String {
         let appBundleID = Bundle.main.bundleIdentifier ?? "com.jogs.screenrecorder.ScreenRecorder"
+        // AltStore/free-team resigning appends ".<TEAMID>" to bundle IDs
+        // (verified on device: ...ScreenRecorder.3X7Y747STH), so the
+        // extension ID is appID + ".BroadcastUploadExtension" with the
+        // team suffix kept at the very end.
+        let parts = appBundleID.split(separator: ".")
+        if let last = parts.last, last.count == 10, last.allSatisfy({ $0.isLetter || $0.isNumber }) {
+            let base = parts.dropLast().joined(separator: ".")
+            return base + ".BroadcastUploadExtension." + last
+        }
         return appBundleID + ".BroadcastUploadExtension"
     }
 
@@ -113,23 +122,20 @@ struct ContentView: View {
             ComposeView()
                 .ignoresSafeArea()
 
-            VStack {
+            // Swift overlay layout: reserve the top zone for the Compose
+            // control bar, stack content + command bars below it, and
+            // leave the bottom area to the Compose timer/status panel.
+            VStack(spacing: 8) {
+                Spacer()
+                    .frame(height: 84)
+
                 InAppContentHost(recorder: inAppRecorder)
-                    .frame(height: 150)
+                    .frame(height: 120)
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
 
-                Spacer()
-                HStack(alignment: .bottom) {
-                    BroadcastCommandBar()
-                        .padding(.leading, 16)
-                    Spacer()
-                    BroadcastPickerView()
-                        .frame(width: 44, height: 44)
-                }
-                .padding(.bottom, 84)
-                .padding(.trailing, 16)
+                BroadcastCommandBar()
+                    .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
                     Button("InApp Rec") { inAppRecorder.start() }
@@ -138,9 +144,12 @@ struct ContentView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
+                    BroadcastPickerView()
+                        .frame(width: 44, height: 44)
                 }
-                .padding(.leading, 16)
-                .padding(.bottom, 8)
+                .padding(.horizontal, 16)
+
+                Spacer()
             }
         }
     }
