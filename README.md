@@ -40,7 +40,7 @@ on the Apple-Silicon host.
 | Phase 4 crop-before-encode (free skeleton) | Implemented (CoreImage crop -> H.264 at cropped even size; passthrough for full frame; Kotlin CropEncodePlanner + tests, 33 total PASS); combined ARM CI run 52784022619 PASS (owner screenshot visual pending); real-device benchmark deferred to 2B |
 | Phases 5–8 (free skeletons) | Implemented locally (cut edit list + sliders, watermark settings/composite, quality/audio/touch/recovery helpers, recordings list; 53 tests PASS, stub app build PASS, emulator launch renders controls — screenshot partly obscured by emulator System UI dialog); ARM CI run 52794955135 PASS |
 | Phase 9 Android recorder (conditional skeleton) | Implemented locally (MediaProjection foreground service, emulator entire-screen MP4 produced 458,839 B / 27.58 s); pause-accuracy/segments/crop deferred |
-| Phase 10 in-app content mode | Implemented skeleton (offscreen content-view rendering to H.264 in-app; controls excluded by construction, RecordingSource toggle); runtime recording NOT_RUN (needs interactive sim/device taps) |
+| Phase 10 in-app content mode | Implemented skeleton (offscreen content-view rendering to H.264 in-app; controls excluded by construction, RecordingSource toggle); runtime recording NOT_RUN (needs interactive sim/device taps); unsigned device IPA artifact built by CI run 52877438006 (15,198,673 B) for AltStore sideload |
 | **Phases 5–9 owner verdict** | **PASS (owner, 2026-12-31)** — visual confirmed on CI launch screenshot (run 52794955135); limitations recorded in TESTING.md |
 
 ### iOS blocker on this Mac (root cause, observed 2026-12-29)
