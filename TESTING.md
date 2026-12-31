@@ -121,6 +121,8 @@ Result labels only: `PASS` · `FAIL` · `NOT_RUN` · `BLOCKED` + reason ·
 
 | 2026-12-31 | 11 | GitHub Actions run 52963050234 (commit `1374335`, cut gating + status notifications + voice bridge) | GitHub ARM runner | FAIL (diagnosed locally) | agent (API-monitored) | iOS simulator test step failed (exit 1, no annotation detail) before app build; diagnostics step itself failed on missing xcodebuild.log/find (no new issue). Workflow fixed: gradle test log captured via tee + pipefail, diagnostics probes all `|| true` with gh fallback. Likely suspect is the new iOS Kotlin bridge compile (NSNotificationCenter API) — next run's diagnostic issue will confirm |
 | 2026-12-31 | 10 | Top-bar timer chip (local commit `6f5f684`) | Intel Mac | PASS | agent | `assembleDebug` BUILD SUCCESSFUL; dot red=recording/orange=paused/grey=idle + elapsed in control bar. Pushed together with the workflow diagnostic fix for CI verification |
+| 2026-12-31 | 10/11 | GitHub Actions run 52965178371 (commit `f0cc321`, cut gating/notifications/voice/timer-chip + diagnostic fix) | GitHub ARM queued | NOT_RUN (superseded) | agent (API-checked) | Still `queued` with no conclusion when checked 2026-12-31 evening (created 12:32Z, known macos-15 queue stalls). The Phase 12 commit pushed after it supersedes it (same concurrency group cancels the queued run); its own CI run verifies this code plus Live Activity |
+| 2026-12-31 | 12 | Local verification: `RecordingLiveActivity` widget target (iphoneos, unsigned) + stub-framework `iosApp` scheme build | Intel Mac, Xcode 16.4 / iPhoneOS 18.5 SDK | PASS | agent | Fixed `LiveActivityConfiguration` → `ActivityConfiguration` (verified against WidgetKit.swiftmodule interface: `struct ActivityConfiguration` at line 275; the former name does not exist in the shipped SDK). Widget target **BUILD SUCCEEDED**; stub app scheme **BUILD SUCCEEDED** (exit 0) with `RecordingLiveActivity.appex` embedded in `ScreenRecorder.app/PlugIns/` alongside both broadcast extensions; built widget Info.plist principal class `RecordingLiveActivity.RecordingLiveActivityBundle`, bundle `com.jogs.screenrecorder.ScreenRecorder.LiveActivity`; built app Info.plist `NSSupportsLiveActivities=true`. Pause-while-idle guard + relaunch activity adoption added. On-device card visual/timer behavior NOT_RUN until reinstall |
 
 ## 4. Phase checklists
 
@@ -241,6 +243,18 @@ Requested by owner continuation (2026-12-31). Records only the app content view 
 - [x] In-app phrase editing (Voice Words fields persisted in UserDefaults; defaults: start/stop/pause/resume recording)
 - [x] ARM CI run for Phase 11 code (run 52901976580 success, incl. updated device IPA artifact 15,309,986 B)
 - [ ] Device test: speak each custom phrase (idle→start, pause, resume, stop) incl. while a game/video plays with dialogue — NOT_RUN until reinstall; speaker-identity verification deferred (any voice saying the exact custom phrase near the mic can trigger — choose unusual phrases)
+
+### Phase 12 — Live Activity status card (implemented locally, CI + device test pending)
+
+Owner-approved 2026-12-31 as the persistent status cue (iOS forbids custom status-bar icons/timers; system red pill + state-change notifications remain in place).
+
+- [x] Shared `RecordingActivityAttributes` (`SharedActivityKit/`, compiled into app + widget targets): ContentState = phase (`Recording`/`Paused`) + `elapsedAtUpdate` + `updatedAtEpoch` (widget derives the counting-start epoch)
+- [x] WidgetKit extension target `RecordingLiveActivity` (bundle `…ScreenRecorder.LiveActivity`, team `3X7Y747STH`): lock-screen/banner card + Dynamic Island regions, live `Text(timerInterval:)` while Recording, frozen elapsed while Paused; `ActivityConfiguration` per shipped SDK (see evidence log)
+- [x] `ScreenCaptureRecorder` ActivityKit lifecycle: request on first Recording update, update on pause/resume (accumulated-elapsed accounting), end on stop; adopts an existing activity after relaunch; Pause while idle does not spawn a card; failures only logged (notifications/system pill still cue state)
+- [x] App `NSSupportsLiveActivities=true`; CI asserts `RecordingLiveActivity.appex` embedded in both simulator and unsigned-device bundles
+- [x] Local widget-target (iphoneos) + stub-framework app-scheme builds PASS, appex embedded (evidence log 2026-12-31)
+- [ ] ARM CI run for the Phase 12 commit — pending push (supersedes queued run 52965178371 for `f0cc321`)
+- [ ] Device test after reinstall: card appears counting up on Start (button and voice phrase), switches to Paused/frozen on Pause, resumes counting, dismisses on Stop — NOT_RUN until reinstall
 
 ## 5. Known testing limits
 

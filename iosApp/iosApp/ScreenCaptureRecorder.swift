@@ -1,3 +1,4 @@
+import ActivityKit
 import Foundation
 import ReplayKit
 import UserNotifications
@@ -21,6 +22,9 @@ final class ScreenCaptureRecorder: ObservableObject {
     private var segmentIndex = 0
     private var currentSegmentURL: URL?
     private var observers: [NSObjectProtocol] = []
+    private var liveActivity: Activity<RecordingActivityAttributes>?
+    private var liveAccumulated: Double = 0
+    private var liveRunStart: Date?
 
     init() {
         // Shared-controller bridge (IosNotificationRecorderEngine posts
@@ -76,8 +80,10 @@ final class ScreenCaptureRecorder: ObservableObject {
                 } else {
                     self?.isRecording = true
                     self?.isPaused = false
+                    if self?.liveRunStart == nil { self?.liveRunStart = Date() }
                     self?.status = "Recording segment \(self?.segmentIndex ?? 0) — switch to other apps freely"
                     self?.postStatusNotification(title: "Recording", body: "Screen recording in progress")
+                    self?.startOrUpdateLiveActivity(phase: "Recording")
                 }
             }
         })
@@ -85,7 +91,52 @@ final class ScreenCaptureRecorder: ObservableObject {
 
     func pauseSegment() {
         isPaused = true
+        let wasRunning = liveRunStart != nil
+        if let runStart = liveRunStart {
+            liveAccumulated += Date().timeIntervalSince(runStart)
+            liveRunStart = nil
+        }
+        // Only touch the Live Activity if a run was actually in
+        // progress (or an activity already exists); a Pause while
+        // idle must not spawn an orphan "Paused" card.
+        if wasRunning || liveActivity != nil {
+            startOrUpdateLiveActivity(phase: "Paused")
+        }
         stopSegment(reason: "Paused")
+    }
+
+    private func startOrUpdateLiveActivity(phase: String) {
+        let runningElapsed = phase == "Recording"
+            ? (liveRunStart.map { Date().timeIntervalSince($0) } ?? 0)
+            : 0
+        let state = RecordingActivityAttributes.ContentState(
+            phase: phase,
+            elapsedAtUpdate: liveAccumulated + runningElapsed,
+            updatedAtEpoch: Date().timeIntervalSince1970
+        )
+        // Adopt a still-active activity after an app relaunch instead
+        // of requesting a duplicate card.
+        if liveActivity == nil {
+            liveActivity = Activity<RecordingActivityAttributes>.activities.first
+        }
+        if let activity = liveActivity {
+            Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
+        } else {
+            do {
+                liveActivity = try Activity.request(
+                    attributes: RecordingActivityAttributes(),
+                    content: ActivityContent(state: state, staleDate: nil)
+                )
+            } catch {
+                NSLog("LiveActivity request failed: \(error)")
+            }
+        }
+    }
+
+    private func endLiveActivity() {
+        guard let activity = liveActivity else { return }
+        liveActivity = nil
+        Task { await activity.end(nil, dismissalPolicy: .immediate) }
     }
 
     /// Banner + Notification Center entry mirroring recording state,
@@ -105,6 +156,9 @@ final class ScreenCaptureRecorder: ObservableObject {
 
     func stopAll() {
         isPaused = false
+        liveAccumulated = 0
+        liveRunStart = nil
+        endLiveActivity()
         stopSegment(reason: "Stopped")
     }
 

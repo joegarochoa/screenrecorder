@@ -86,6 +86,7 @@ jobs:
           find "$APP/PlugIns" -maxdepth 1 -name '*.appex' -print
           test -d "$APP/PlugIns/BroadcastUploadExtension.appex"
           test -d "$APP/PlugIns/BroadcastUploadExtensionSetupUI.appex"
+          test -d "$APP/PlugIns/RecordingLiveActivity.appex"
 
       - name: Launch app in iOS Simulator and capture screenshot
         run: |
@@ -152,6 +153,7 @@ jobs:
           find "$APP/PlugIns" -maxdepth 1 -name '*.appex' -print
           test -d "$APP/PlugIns/BroadcastUploadExtension.appex"
           test -d "$APP/PlugIns/BroadcastUploadExtensionSetupUI.appex"
+          test -d "$APP/PlugIns/RecordingLiveActivity.appex"
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$APP" "$RUNNER_TEMP/Payload/"
           ditto -c -k --keepParent "$RUNNER_TEMP/Payload" "$RUNNER_TEMP/ScreenRecorder-unsigned.ipa"
