@@ -59,7 +59,10 @@ jobs:
           fi
 
       - name: Run shared iOS simulator tests
-        run: ./gradlew :shared:iosSimulatorArm64Test --console=plain
+        id: test-ios
+        run: |
+          set -o pipefail
+          ./gradlew :shared:iosSimulatorArm64Test --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle-test.log"
 
       - name: Build iosApp for iOS Simulator (no code signing)
         id: build-ios
@@ -171,13 +174,15 @@ jobs:
             echo "## CI build diagnostics"
             echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo '```text'
-            grep -E "error:|FAILURE:|What went wrong|Execution failed|BUILD FAILED|Task .* FAILED" "$RUNNER_TEMP/xcodebuild.log" | head -120 || true
+            grep -E "error:|FAILURE:|What went wrong|Execution failed|BUILD FAILED|Task .* FAILED" "$RUNNER_TEMP/xcodebuild.log" 2>/dev/null | head -120 || true
+            echo '--- gradle iOS test errors ---'
+            grep -E "^e:|FAILED|AssertionError|error:" "$RUNNER_TEMP/gradle-test.log" 2>/dev/null | head -120 || true
             echo '--- all appex under DerivedData ---'
             find "$RUNNER_TEMP/DerivedData" -name '*.appex' -print 2>/dev/null | head -50 || true
             echo '--- app PlugIns listing ---'
-            APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit 2>/dev/null)"
+            APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit 2>/dev/null)" || true
             echo "APP_PATH=$APP_PATH"
             ls -la "$APP_PATH/PlugIns" 2>&1 | head -30 || true
             echo '```'
           } > "$RUNNER_TEMP/diagnostic.md"
-          gh issue create --repo "${{ github.repository }}" --title "CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md"
+          gh issue create --repo "${{ github.repository }}" --title "CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md" || cat "$RUNNER_TEMP/diagnostic.md"
