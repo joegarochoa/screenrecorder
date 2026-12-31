@@ -51,7 +51,7 @@ class RecorderControllerTest {
         assertEquals(RecorderPhase.RECORDING, c.phase)
         c.toggleLock()
         assertTrue(c.canPressPauseResume)
-        assertTrue(c.canPressCut)
+        assertFalse(c.canPressCut) // still recording: cut needs Pause/Stop first
     }
 
     // --- Countdown / start / cancel ---
@@ -174,6 +174,7 @@ class RecorderControllerTest {
     fun cutTrimStartRemovesBeginningOnly() {
         val c = recordingController()
         repeat(45) { c.tickOneSecond() }
+        c.pressPauseResume() // pause first: enables cut
         c.openCutPreview(CutMode.TRIM_START)
         assertEquals(0L to 30L, c.cutPreviewRange())
         c.setCutIn(12)
@@ -187,9 +188,13 @@ class RecorderControllerTest {
     // --- Cut (fake preview in Phase 1) ---
 
     @Test
-    fun cutOpensOnlyWhileRecordingAndAutoPauses() {
+    fun cutOpensOnlyAfterPauseOrStop() {
         val c = recordingController()
         repeat(45) { c.tickOneSecond() }
+        c.openCutPreview() // still recording: disabled, no-op
+        assertFalse(c.showCutPreview)
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        c.pressPauseResume()
         c.openCutPreview()
         assertEquals(RecorderPhase.PAUSED, c.phase)
         assertTrue(c.showCutPreview)
@@ -207,6 +212,7 @@ class RecorderControllerTest {
     fun cutConfirmTruncatesFromInToEndAndStaysPaused() {
         val c = recordingController()
         repeat(10) { c.tickOneSecond() }
+        c.pressPauseResume()
         c.openCutPreview() // default IN=0, OUT=10 (whole preview)
         c.setCutIn(3)
         assertEquals(3L, c.keptDurationAfterCut())
@@ -221,6 +227,7 @@ class RecorderControllerTest {
     fun cutTruncateExample45To32Plus10Equals42() {
         val c = recordingController()
         repeat(45) { c.tickOneSecond() }
+        c.pressPauseResume()
         c.openCutPreview()
         assertEquals(15L to 45L, c.cutPreviewRange())
         c.setCutIn(32) // unwanted scene starts at 32s: remove 32..end
@@ -238,6 +245,7 @@ class RecorderControllerTest {
     fun cutHandlesCannotCross() {
         val c = recordingController()
         repeat(20) { c.tickOneSecond() }
+        c.pressPauseResume()
         c.openCutPreview()
         c.setCutIn(18)
         c.setCutOut(5) // clamped to IN+1
@@ -247,14 +255,36 @@ class RecorderControllerTest {
     }
 
     @Test
-    fun cutInIdleOrPausedIsNoOp() {
+    fun cutDisabledOnFreshAppAndWhileRecording() {
         val c = RecorderController()
+        assertFalse(c.canPressCut) // fresh app, no previous recording
         c.openCutPreview()
         assertFalse(c.showCutPreview)
         val rec = recordingController()
-        rec.pressPauseResume()
+        repeat(5) { rec.tickOneSecond() }
+        assertFalse(rec.canPressCut) // recording: pause/stop first
         rec.openCutPreview()
         assertFalse(rec.showCutPreview)
+        rec.pressPauseResume()
+        assertTrue(rec.canPressCut) // pause trigger enables cut
+        rec.openCutPreview()
+        assertTrue(rec.showCutPreview)
+    }
+
+    @Test
+    fun cutAfterStopTrimsSavedRecording() {
+        val c = recordingController()
+        repeat(45) { c.tickOneSecond() }
+        c.pressPauseResume()
+        c.pressStartStop() // stop from paused saves 45s
+        assertEquals(RecorderPhase.IDLE, c.phase)
+        assertEquals(45L, c.recordings.single().durationSeconds)
+        assertTrue(c.canPressCut) // stop trigger enables cut in Idle
+        c.openCutPreview()
+        c.setCutIn(32)
+        c.confirmCutPreview()
+        assertEquals(32L, c.elapsedSeconds)
+        assertEquals(32L, c.recordings.single().durationSeconds)
     }
 
     // --- Frame editing guards + geometry ---

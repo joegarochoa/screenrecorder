@@ -1,5 +1,6 @@
 import Foundation
 import ReplayKit
+import UserNotifications
 
 /// Actual screen recording via RPScreenRecorder (system capture service).
 /// The system records the whole screen — including other apps/games and
@@ -14,6 +15,7 @@ import ReplayKit
 final class ScreenCaptureRecorder: ObservableObject {
     @Published var status = "Screen idle"
     @Published var isRecording = false
+    @Published var isPaused = false
     @Published private(set) var segmentURLs: [URL] = []
 
     private var segmentIndex = 0
@@ -63,6 +65,9 @@ final class ScreenCaptureRecorder: ObservableObject {
         currentSegmentURL = url
         let recorder = RPScreenRecorder.shared()
         recorder.isMicrophoneEnabled = false
+        // Status notifications are how state stays visible while the user
+        // is in another app (iOS shows no in-app UI there); optional if denied.
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         status = "Starting screen capture…"
         recorder.startRecording(handler: { [weak self] error in
             DispatchQueue.main.async {
@@ -70,17 +75,36 @@ final class ScreenCaptureRecorder: ObservableObject {
                     self?.status = "Start failed: \(error.localizedDescription)"
                 } else {
                     self?.isRecording = true
+                    self?.isPaused = false
                     self?.status = "Recording segment \(self?.segmentIndex ?? 0) — switch to other apps freely"
+                    self?.postStatusNotification(title: "Recording", body: "Screen recording in progress")
                 }
             }
         })
     }
 
     func pauseSegment() {
+        isPaused = true
         stopSegment(reason: "Paused")
     }
 
+    /// Banner + Notification Center entry mirroring recording state,
+    /// visible while the user is in another app.
+    private func postStatusNotification(title: String, body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "ScreenRecorder: \(title)"
+        content.body = body
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: "screenrecorder-\(UUID().uuidString)",
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
+    }
+
     func stopAll() {
+        isPaused = false
         stopSegment(reason: "Stopped")
     }
 
@@ -100,6 +124,10 @@ final class ScreenCaptureRecorder: ObservableObject {
                     self.segmentURLs.append(url)
                     let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
                     self.status = "\(reason): saved \(url.lastPathComponent) (\(size) B), segments=\(self.segmentURLs.count)"
+                    self.postStatusNotification(
+                        title: reason,
+                        body: "Saved \(url.lastPathComponent) (\(size) B). Cut is now available."
+                    )
                 } else {
                     self.status = "\(reason) but no file was written"
                 }

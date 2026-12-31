@@ -180,8 +180,21 @@ class RecorderController(
     val canPressStartStop: Boolean get() = frameLocked
     val canPressPauseResume: Boolean
         get() = frameLocked && (phase == RecorderPhase.RECORDING || phase == RecorderPhase.PAUSED)
+    /** Set once Pause or Stop has been triggered after a start in this
+     * app session. Gates Cut (owner rule 2026-12-31): fresh app = no cut. */
+    var hasTriggeredStopOrPause by mutableStateOf(false)
+        private set
+
+    /**
+     * Cut is available only when not actively recording and only after
+     * a pause/stop trigger in this session (there is a previous
+     * recording to cut). While recording it stays disabled — pause or
+     * stop first, then cut.
+     */
     val canPressCut: Boolean
-        get() = frameLocked && phase == RecorderPhase.RECORDING
+        get() = frameLocked && hasTriggeredStopOrPause &&
+            (phase == RecorderPhase.PAUSED || phase == RecorderPhase.IDLE) &&
+            (recordings.isNotEmpty() || originalSeconds > 0)
 
     val lockLabel: String get() = if (frameLocked) "Unlock" else "Lock"
     val startStopLabel: String
@@ -239,6 +252,7 @@ class RecorderController(
             RecorderPhase.RECORDING -> {
                 engine.pauseRecording()
                 phase = RecorderPhase.PAUSED
+                hasTriggeredStopOrPause = true
                 statusMessage = "Paused"
             }
             RecorderPhase.PAUSED -> {
@@ -262,8 +276,7 @@ class RecorderController(
     fun openCutPreview(mode: CutMode = cutMode) {
         if (!canPressCut) return
         cutMode = mode
-        engine.pauseRecording()
-        phase = RecorderPhase.PAUSED
+        // Already paused or stopped (Cut is gated on that) — nothing to pause.
         showCutPreview = true
         val (start, end) = cutPreviewRange()
         cutInSec = if (mode == CutMode.TRIM_END) start else end
@@ -334,6 +347,11 @@ class RecorderController(
         val range = pendingCutRange() ?: return
         excludedRanges = CutEditList.normalize(excludedRanges + range, originalSeconds)
         elapsedSeconds = CutEditList.keptDurationSec(originalSeconds, excludedRanges)
+        if (phase == RecorderPhase.IDLE && recordings.isNotEmpty()) {
+            // Post-stop cut: shrink the saved entry to the trimmed duration.
+            recordings = recordings.dropLast(1) +
+                FakeRecording(elapsedSeconds, estimateSizeBytes(elapsedSeconds))
+        }
         showCutPreview = false
         cutInSec = null
         cutOutSec = null
@@ -470,8 +488,9 @@ class RecorderController(
         phase = RecorderPhase.IDLE
         countdownRemaining = 0
         elapsedSeconds = 0L
-        originalSeconds = 0L
-        excludedRanges = emptyList()
+        // originalSeconds/excludedRanges intentionally retained so Cut
+        // can trim this last recording after stop; beginRecording resets them.
+        hasTriggeredStopOrPause = true
         cutInSec = null
         cutOutSec = null
         showCutPreview = false
