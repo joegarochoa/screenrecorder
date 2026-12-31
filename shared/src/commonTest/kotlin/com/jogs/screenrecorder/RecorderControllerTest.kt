@@ -153,36 +153,34 @@ class RecorderControllerTest {
     }
 
     @Test
-    fun cutConfirmRemovesSelectedRangeAndStaysPaused() {
+    fun cutConfirmTruncatesFromInToEndAndStaysPaused() {
         val c = recordingController()
         repeat(10) { c.tickOneSecond() }
         c.openCutPreview() // default IN=0, OUT=10 (whole preview)
         c.setCutIn(3)
-        c.setCutOut(7)
-        assertEquals(6L, c.keptDurationAfterCut())
+        assertEquals(3L, c.keptDurationAfterCut())
         c.confirmCutPreview()
         assertFalse(c.showCutPreview)
         assertEquals(RecorderPhase.PAUSED, c.phase)
-        assertEquals(6L, c.elapsedSeconds)
-        assertEquals(listOf(CutRange(3, 7)), c.excludedRanges)
+        assertEquals(3L, c.elapsedSeconds)
+        assertEquals(listOf(CutRange(3, 10)), c.excludedRanges)
     }
 
     @Test
-    fun cutExample45Minus6Plus10Equals49() {
+    fun cutTruncateExample45To32Plus10Equals42() {
         val c = recordingController()
         repeat(45) { c.tickOneSecond() }
         c.openCutPreview()
         assertEquals(15L to 45L, c.cutPreviewRange())
-        c.setCutIn(32)
-        c.setCutOut(38)
+        c.setCutIn(32) // unwanted scene starts at 32s: remove 32..end
         c.confirmCutPreview()
-        assertEquals(39L, c.elapsedSeconds)
-        c.pressPauseResume() // resume, no countdown
+        assertEquals(32L, c.elapsedSeconds)
+        c.pressPauseResume() // resume appends new material after the cut
         repeat(10) { c.tickOneSecond() }
-        assertEquals(49L, c.elapsedSeconds)
+        assertEquals(42L, c.elapsedSeconds)
         assertEquals(55L, c.originalSeconds)
         c.pressStartStop() // stop saves kept duration
-        assertEquals(49L, c.recordings.single().durationSeconds)
+        assertEquals(42L, c.recordings.single().durationSeconds)
     }
 
     @Test

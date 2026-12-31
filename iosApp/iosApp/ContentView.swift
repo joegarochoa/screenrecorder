@@ -116,6 +116,7 @@ struct InAppContentHost: UIViewRepresentable {
 
 struct ContentView: View {
     @StateObject private var inAppRecorder = InAppRecorder()
+    @State private var showInAppContent = false
 
     var body: some View {
         ZStack {
@@ -129,17 +130,20 @@ struct ContentView: View {
                 Spacer()
                     .frame(height: 84)
 
-                InAppContentHost(recorder: inAppRecorder)
-                    .frame(height: 120)
-                    .padding(.horizontal, 16)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                if showInAppContent || inAppRecorder.isRecording {
+                    InAppContentHost(recorder: inAppRecorder)
+                        .frame(height: 120)
+                        .padding(.horizontal, 16)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
 
                 BroadcastCommandBar()
                     .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
-                    Button("InApp Rec") { inAppRecorder.start() }
+                    Button("InApp Rec") { showInAppContent = true; inAppRecorder.start() }
                     Button("InApp Stop") { inAppRecorder.stop() }
+                    Button(showInAppContent ? "Hide Content" : "Show Content") { showInAppContent.toggle() }
                     Text(inAppRecorder.status)
                         .font(.caption)
                         .foregroundStyle(.secondary)

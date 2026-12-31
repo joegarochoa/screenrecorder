@@ -51,8 +51,10 @@ final class InAppContentView: UIView {
 /// captured, by construction.
 final class InAppRecorder: ObservableObject {
     @Published var status = "In-app idle"
+    @Published var isRecording = false
 
     private weak var contentView: UIView?
+    private var detachedContentView: InAppContentView?
     private var writer: AVAssetWriter?
     private var videoInput: AVAssetWriterInput?
     private var pixelAdaptor: AVAssetWriterInputPixelBufferAdaptor?
@@ -65,7 +67,14 @@ final class InAppRecorder: ObservableObject {
     }
 
     func start() {
-        guard writer == nil, let view = contentView else {
+        guard writer == nil else { return }
+        if contentView == nil {
+            // Record a detached content view when the on-screen host is hidden.
+            let detached = InAppContentView(frame: CGRect(x: 0, y: 0, width: 414, height: 300))
+            detachedContentView = detached
+            contentView = detached
+        }
+        guard let view = contentView else {
             status = "In-app: no content view"
             return
         }
@@ -119,6 +128,7 @@ final class InAppRecorder: ObservableObject {
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
             link.add(to: .main, forMode: .common)
             displayLink = link
+            isRecording = true
             status = "In-app recording…"
         } catch {
             status = "In-app: \(error.localizedDescription)"
@@ -169,6 +179,7 @@ final class InAppRecorder: ObservableObject {
     }
 
     func stop() {
+        isRecording = false
         displayLink?.invalidate()
         displayLink = nil
         guard let finishingWriter = writer, let input = videoInput, let url = outputURL else {

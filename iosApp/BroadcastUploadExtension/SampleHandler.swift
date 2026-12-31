@@ -19,6 +19,7 @@ import CoreImage
 import CoreMedia
 import CoreVideo
 import Foundation
+import Photos
 import ReplayKit
 import UIKit
 
@@ -104,6 +105,11 @@ final class SegmentWriter {
     private let queue = DispatchQueue(label: "com.jogs.screenrecorder.segmentwriter")
     private var writer: AVAssetWriter?
     private var videoInput: AVAssetWriterInput?
+    private var audioInput: AVAssetWriterInput?
+    private var pendingVideo: [CMSampleBuffer] = []
+    private var pendingAudio: [CMSampleBuffer] = []
+    private var lastFinishedURL: URL?
+    private var saveOnFinishToPhotos = false
     private var pixelAdaptor: AVAssetWriterInputPixelBufferAdaptor?
     private var segmentIndex = 0
     private var segmentStartTime: CMTime?
@@ -129,6 +135,11 @@ final class SegmentWriter {
             self.finishedFileNames = []
             self.isPaused = false
             self.pauseStartPTS = nil
+            self.pendingVideo.removeAll()
+            self.pendingAudio.removeAll()
+            self.audioInput = nil
+            self.lastFinishedURL = nil
+            self.saveOnFinishToPhotos = false
             self.totalPausedDuration = .zero
             self.lastOriginalPTS = nil
             self.firstAdjustedPTS = nil
@@ -199,14 +210,15 @@ final class SegmentWriter {
             self.lastAdjustedPTS = adjustedPTS
 
             if self.cropRect.isFull {
-                // Passthrough path (Phase 2A): compressed samples, no re-encode.
+                // Passthrough path: compressed video (+ app audio when present).
+                // Writer starts once first audio arrives (both inputs must be
+                // added before startWriting) or after ~1s of buffered video.
                 if self.writer == nil {
-                    self.startSegment(with: adjustedBuffer, adjustedPTS: adjustedPTS)
-                } else if let start = self.segmentStartTime,
-                          CMTimeGetSeconds(CMTimeSubtract(adjustedPTS, start)) >= 10,
-                          Self.isSyncSample(sampleBuffer) {
-                    self.finishCurrentSegment()
-                    self.startSegment(with: adjustedBuffer, adjustedPTS: adjustedPTS)
+                    self.pendingVideo.append(adjustedBuffer)
+                    if !self.pendingAudio.isEmpty || self.pendingVideo.count >= 30 {
+                        self.startPassthroughSegment()
+                    }
+                    return
                 }
                 guard let input = self.videoInput, input.isReadyForMoreMediaData else { return }
                 input.append(adjustedBuffer)
@@ -225,11 +237,35 @@ final class SegmentWriter {
         }
     }
 
+    func appendAudioSample(_ sampleBuffer: CMSampleBuffer) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            let originalPTS = sampleBuffer.presentationTimeStamp
+            self.lastOriginalPTS = originalPTS
+            if self.isPaused { return }
+            let adjustedPTS = CMTimeSubtract(originalPTS, self.totalPausedDuration)
+            guard let adjustedBuffer = self.retimedCopy(sampleBuffer, adjustedPTS: adjustedPTS) else { return }
+            if self.writer == nil {
+                self.pendingAudio.append(adjustedBuffer)
+                if !self.pendingVideo.isEmpty {
+                    self.startPassthroughSegment()
+                }
+                return
+            }
+            if let audioInput, audioInput.isReadyForMoreMediaData {
+                audioInput.append(adjustedBuffer)
+            }
+            // Audio arriving after the writer started without an audio
+            // input (video-first start after 30 buffered frames) is dropped.
+        }
+    }
+
     func finishBroadcast() {
         queue.async { [weak self] in
             guard let self else { return }
             self.isPaused = false
             self.pauseStartPTS = nil
+            self.saveOnFinishToPhotos = true
             self.finishCurrentSegment()
             self.writeStatus(event: "broadcastFinished")
         }
@@ -277,6 +313,64 @@ final class SegmentWriter {
             let url = BroadcastContainer.directory().appendingPathComponent("status.json")
             try? data.write(to: url, options: [.atomic])
         }
+    }
+
+    private func startPassthroughSegment() {
+        guard let firstVideo = pendingVideo.first,
+              let videoFormat = CMSampleBufferGetFormatDescription(firstVideo) else { return }
+        segmentIndex += 1
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let name = "segment-\(segmentIndex)-\(formatter.string(from: Date())).mov"
+        let url = BroadcastContainer.directory().appendingPathComponent(name)
+        do {
+            let assetWriter = try AVAssetWriter(outputURL: url, fileType: .mov)
+            let vInput = AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: videoFormat)
+            vInput.expectsMediaDataInRealTime = true
+            guard assetWriter.canAdd(vInput) else { return }
+            assetWriter.add(vInput)
+            var sessionStart = firstVideo.presentationTimeStamp
+            if let firstAudio = pendingAudio.first,
+               let audioFormat = CMSampleBufferGetFormatDescription(firstAudio) {
+                let aInput = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: audioFormat)
+                aInput.expectsMediaDataInRealTime = true
+                if assetWriter.canAdd(aInput) {
+                    assetWriter.add(aInput)
+                    audioInput = aInput
+                    sessionStart = CMTimeMinimum(sessionStart, firstAudio.presentationTimeStamp)
+                }
+            }
+            guard assetWriter.startWriting() else {
+                NSLog("SegmentWriter: startWriting failed: \(String(describing: assetWriter.error))")
+                return
+            }
+            assetWriter.startSession(atSourceTime: sessionStart)
+            writer = assetWriter
+            videoInput = vInput
+            segmentStartTime = sessionStart
+            for pending in pendingVideo where vInput.isReadyForMoreMediaData {
+                vInput.append(pending)
+            }
+            if let audioInput {
+                for pending in pendingAudio where audioInput.isReadyForMoreMediaData {
+                    audioInput.append(pending)
+                }
+            }
+            pendingVideo.removeAll()
+            pendingAudio.removeAll()
+            NSLog("SegmentWriter(passthrough+audio): started \(name) audio=\(audioInput != nil)")
+        } catch {
+            NSLog("SegmentWriter(passthrough): failed: \(error)")
+        }
+    }
+
+    private func saveToPhotos(_ url: URL) {
+        PHPhotoLibrary.shared().performChanges({
+            let request = PHAssetCreationRequest.forAsset()
+            request.addResource(with: .video, fileURL: url, options: PHAssetResourceCreationOptions())
+        }, completionHandler: { success, error in
+            NSLog("SegmentWriter: saveToPhotos success=\(success) error=\(String(describing: error))")
+        })
     }
 
     private func startSegment(with sampleBuffer: CMSampleBuffer, adjustedPTS: CMTime) {
@@ -402,13 +496,20 @@ final class SegmentWriter {
     private func finishCurrentSegment() {
         guard let finishingWriter = writer, let input = videoInput, let url = finishingWriter.outputURL as URL? else { return }
         input.markAsFinished()
+        audioInput?.markAsFinished()
         writer = nil
         videoInput = nil
+        audioInput = nil
         pixelAdaptor = nil
         segmentStartTime = nil
+        lastFinishedURL = url
         finishedFileNames.append(url.lastPathComponent)
-        finishingWriter.finishWriting {
+        let shouldSaveToPhotos = saveOnFinishToPhotos
+        finishingWriter.finishWriting { [weak self] in
             NSLog("SegmentWriter: finished \(url.lastPathComponent) status=\(finishingWriter.status.rawValue)")
+            if shouldSaveToPhotos {
+                self?.saveToPhotos(url)
+            }
         }
     }
 
@@ -485,8 +586,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         case RPSampleBufferType.video:
             segmentWriter.appendVideoSample(sampleBuffer)
         case RPSampleBufferType.audioApp:
-            // Audio tracks join with the Phase 4 encode pipeline.
-            break
+            segmentWriter.appendAudioSample(sampleBuffer)
         case RPSampleBufferType.audioMic:
             break
         @unknown default:

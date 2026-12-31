@@ -206,6 +206,7 @@ class RecorderController(
         cutInSec = sec.coerceIn(start, maxOf(start, out - 1))
     }
 
+    /** Legacy OUT setter retained for API compatibility; truncate semantics use IN only. */
     fun setCutOut(sec: Long) {
         if (!showCutPreview) return
         val (start, end) = cutPreviewRange()
@@ -213,27 +214,30 @@ class RecorderController(
         cutOutSec = sec.coerceIn(minOf(end, inn + 1), end)
     }
 
+    /** Owner-confirmed Phase 5 semantics (2026-12-31): cut truncates from
+     * the selected scene start (IN) through the end of the recording. */
+    fun keptDurationAfterTruncate(): Long {
+        val inn = cutInSec ?: return elapsedSeconds
+        return CutEditList.keptDurationSec(originalSeconds, excludedRanges + CutRange(inn, originalSeconds))
+    }
+
     val canConfirmCut: Boolean
         get() = showCutPreview && cutInSec != null && cutOutSec != null && cutOutSec!! > cutInSec!!
 
-    /** Kept duration if the current selection were confirmed now. */
-    fun keptDurationAfterCut(): Long {
-        val inn = cutInSec
-        val out = cutOutSec
-        if (inn == null || out == null) return elapsedSeconds
-        return CutEditList.keptDurationSec(originalSeconds, excludedRanges + CutRange(inn, out))
-    }
+    /** Kept duration if the current selection were confirmed now (truncate semantics). */
+    fun keptDurationAfterCut(): Long = keptDurationAfterTruncate()
 
-    /** Confirm: add only IN..OUT to the edit list, stay paused, shrink kept elapsed. */
+    /** Confirm truncate: exclude IN..end-of-recording (as of now), stay
+     * paused. Resuming afterwards appends new material after the cut. */
     fun confirmCutPreview() {
         if (!canConfirmCut) return
-        val range = CutRange(cutInSec!!, cutOutSec!!)
+        val range = CutRange(cutInSec!!, originalSeconds)
         excludedRanges = CutEditList.normalize(excludedRanges + range, originalSeconds)
         elapsedSeconds = CutEditList.keptDurationSec(originalSeconds, excludedRanges)
         showCutPreview = false
         cutInSec = null
         cutOutSec = null
-        statusMessage = "Cut ${RecorderController.formatElapsed(range.durationSec)} saved to edit list"
+        statusMessage = "Truncated at ${RecorderController.formatElapsed(range.startSec)} — removed ${RecorderController.formatElapsed(range.durationSec)} to end"
     }
 
     /** One-second clock tick driven by the UI timer. Tests call this directly. */

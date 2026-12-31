@@ -68,6 +68,7 @@ fun RecorderScreen(controller: RecorderController) {
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     var barOffset by remember { mutableStateOf(IntOffset.Zero) }
+    var showHelpers by remember { mutableStateOf(false) }
 
     LaunchedEffect(controller.phase) {
         while (controller.phase == RecorderPhase.COUNTDOWN || controller.phase == RecorderPhase.RECORDING) {
@@ -80,7 +81,6 @@ fun RecorderScreen(controller: RecorderController) {
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { containerSize = it }
-            .background(MaterialTheme.colorScheme.primaryContainer)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -90,16 +90,9 @@ fun RecorderScreen(controller: RecorderController) {
         val containerWPx = with(density) { maxWidth.toPx() }
         val containerHPx = with(density) { maxHeight.toPx() }
 
-        // Placeholder screen content behind the frame.
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text("ScreenRecorder — Phase 1", style = MaterialTheme.typography.headlineSmall)
-            Text("Fake recorder preview")
-        }
+        // Minimal surface (owner spec 2026-12-31): no preview layout —
+        // only the crop frame and compact controls. In-app content is
+        // shown by the Swift overlay only when that source is selected.
 
         if (controller.gridGuidesEnabled) {
             Box(
@@ -166,6 +159,13 @@ fun RecorderScreen(controller: RecorderController) {
                 .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Button(
+                onClick = { showHelpers = !showHelpers },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Text(if (showHelpers) "Hide helpers" else "Helpers", fontSize = 12.sp)
+            }
+            if (showHelpers) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = { controller.setWatermarkEnabled(!controller.watermark.enabled) },
@@ -247,6 +247,7 @@ fun RecorderScreen(controller: RecorderController) {
                 ) {
                     Text("Source: ${controller.recordingSource.label}", fontSize = 12.sp)
                 }
+            }
             }
             if (controller.touchIndicatorEnabled && controller.phase == RecorderPhase.RECORDING) {
                 Box(
@@ -340,7 +341,7 @@ fun RecorderScreen(controller: RecorderController) {
             title = { Text("Cut last 30 seconds") },
             text = {
                 Column {
-                    Text("Nothing is cut yet. Choose IN–OUT inside the preview:")
+                    Text("Nothing is cut yet. Slide IN to the unwanted scene start:")
                     Text("IN: ${RecorderController.formatElapsed(inn)}")
                     if (previewEnd > previewStart) {
                         Slider(
@@ -349,15 +350,8 @@ fun RecorderScreen(controller: RecorderController) {
                             valueRange = previewStart.toFloat()..previewEnd.toFloat(),
                         )
                     }
-                    Text("OUT: ${RecorderController.formatElapsed(out)}")
-                    if (previewEnd > previewStart) {
-                        Slider(
-                            value = out.toFloat(),
-                            onValueChange = { controller.setCutOut(it.toLong()) },
-                            valueRange = previewStart.toFloat()..previewEnd.toFloat(),
-                        )
-                    }
-                    Text("Remove: ${RecorderController.formatElapsed(maxOf(0L, out - inn))}")
+                    Text("OUT: end of recording (truncate)")
+                    Text("Remove: ${RecorderController.formatElapsed(maxOf(0L, controller.originalSeconds - inn))} to end")
                     Text("Kept after cut: ${RecorderController.formatElapsed(controller.keptDurationAfterCut())}")
                 }
             },
@@ -366,7 +360,7 @@ fun RecorderScreen(controller: RecorderController) {
                     onClick = { controller.confirmCutPreview() },
                     enabled = controller.canConfirmCut,
                 ) {
-                    Text("Confirm cut")
+                    Text("Cut to end")
                 }
             },
             dismissButton = {
