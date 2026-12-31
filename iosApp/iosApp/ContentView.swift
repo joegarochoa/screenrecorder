@@ -17,8 +17,13 @@ struct ComposeView: UIViewControllerRepresentable {
 /// Recording on a real device additionally needs the Phase 2B signed
 /// App Group provisioning — in the simulator the picker cannot broadcast.
 struct BroadcastPickerView: UIViewRepresentable {
-    /// Bundle identifier of the BroadcastUploadExtension target.
-    let preferredExtension = "com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension"
+    /// Bundle identifier of the BroadcastUploadExtension target, derived
+    /// from the running app's bundle ID so it stays correct after
+    /// AltStore/free-team re-signing prefixes the app ID with the team ID.
+    var preferredExtension: String {
+        let appBundleID = Bundle.main.bundleIdentifier ?? "com.jogs.screenrecorder.ScreenRecorder"
+        return appBundleID + ".BroadcastUploadExtension"
+    }
 
     // RPSystemBroadcastPickerView is a UIView (not a UIViewController),
     // and its only configuration is preferredExtension/showsMicrophoneButton.
