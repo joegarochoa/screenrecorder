@@ -37,6 +37,15 @@ enum BroadcastCommandName {
     static let cutConfirm = "com.jogs.screenrecorder.broadcast.cut.confirm"
     static let watermarkOff = "com.jogs.screenrecorder.broadcast.watermark.off"
     static let watermarkText = "com.jogs.screenrecorder.broadcast.watermark.text"
+    /// Defined-frame crop as thousandths: "…crop.custom.<x>.<y>.<w>.<h>".
+    /// Darwin notifications carry no payload, so the values ride in the
+    /// name; the handler also registers a wildcard observer for these.
+    static let cropCustomPrefix = "com.jogs.screenrecorder.broadcast.crop.custom."
+    /// Extension -> app lifecycle echoes (Darwin, same center).
+    static let statusStarted = "com.jogs.screenrecorder.broadcast.status.started"
+    static let statusPaused = "com.jogs.screenrecorder.broadcast.status.paused"
+    static let statusResumed = "com.jogs.screenrecorder.broadcast.status.resumed"
+    static let statusFinished = "com.jogs.screenrecorder.broadcast.status.finished"
     static let all: [String] = [pause, resume, stop, cropFull, cropHalf, cutPreview, cutPreviewStart, cutConfirm, watermarkOff, watermarkText]
 }
 
@@ -98,10 +107,14 @@ enum BroadcastContainer {
     }
 }
 
-/// Writes one `.mov` segment per broadcast (rolled over every ~10 s on a
-/// keyframe). Video samples are passed through compressed; no re-encode.
-/// Paused samples are dropped and later timestamps are shifted by the
-/// accumulated pause duration, so output PTS stays continuous.
+/// Writes one `.mov` segment per broadcast (a new segment starts only
+/// when the crop changes mid-broadcast). The full-frame path passes
+/// compressed samples through; a defined crop re-encodes cropped pixels
+/// (Phase 4). Speaker/app audio (`audioApp`) is written alongside video
+/// on both paths; mic samples are ignored by design (voice commands
+/// must not be recorded). Paused samples are dropped and later
+/// timestamps are shifted by the accumulated pause duration, so output
+/// PTS stays continuous with no gap.
 final class SegmentWriter {
     private let queue = DispatchQueue(label: "com.jogs.screenrecorder.segmentwriter")
     private var writer: AVAssetWriter?
@@ -193,6 +206,21 @@ final class SegmentWriter {
         }
     }
 
+    /// Defined-frame crop from the app (thousandths in the Darwin name).
+    /// Sanitized to the unit square; ignored if degenerate.
+    func setCropCustom(x: Int, y: Int, width: Int, height: Int) {
+        let cx = min(max(x, 0), 999)
+        let cy = min(max(y, 0), 999)
+        let cw = min(max(width, 1), 1000 - cx)
+        let ch = min(max(height, 1), 1000 - cy)
+        setCrop(BroadcastCropRect(
+            x: Double(cx) / 1000.0,
+            y: Double(cy) / 1000.0,
+            width: Double(cw) / 1000.0,
+            height: Double(ch) / 1000.0
+        ))
+    }
+
     func appendVideoSample(_ sampleBuffer: CMSampleBuffer) {
         queue.async { [weak self] in
             guard let self else { return }
@@ -224,14 +252,39 @@ final class SegmentWriter {
                 guard let input = self.videoInput, input.isReadyForMoreMediaData else { return }
                 input.append(adjustedBuffer)
             } else {
-                // Crop-before-encode path (Phase 4): crop pixels, encode at cropped size.
+                // Crop-before-encode path (Phase 4): crop pixels, encode
+                // at cropped size only. Speaker audio must ride along,
+                // so buffer frames until the first app-audio sample
+                // (writer inputs must exist before startWriting) or
+                // ~30 frames elapse (silent source: video-only segment).
                 guard let pixelBuffer = CMSampleBufferGetImageBuffer(adjustedBuffer) else { return }
                 if self.writer == nil {
-                    self.startCroppedSegment(sourcePixelBuffer: pixelBuffer, adjustedPTS: adjustedPTS)
-                } else if let start = self.segmentStartTime,
-                          CMTimeGetSeconds(CMTimeSubtract(adjustedPTS, start)) >= 10 {
-                    self.finishCurrentSegment()
-                    self.startCroppedSegment(sourcePixelBuffer: pixelBuffer, adjustedPTS: adjustedPTS)
+                    if self.pendingAudio.isEmpty && self.pendingVideo.count < 30 {
+                        self.pendingVideo.append(adjustedBuffer)
+                        return
+                    }
+                    let queued = self.pendingVideo
+                    self.pendingVideo.removeAll()
+                    if let first = queued.first {
+                        if let firstPixelBuffer = CMSampleBufferGetImageBuffer(first) {
+                            self.startCroppedSegment(
+                                sourcePixelBuffer: firstPixelBuffer,
+                                adjustedPTS: first.presentationTimeStamp
+                            )
+                        }
+                        for sample in queued {
+                            if let queuedPixelBuffer = CMSampleBufferGetImageBuffer(sample) {
+                                self.appendCropped(
+                                    queuedPixelBuffer,
+                                    adjustedPTS: sample.presentationTimeStamp
+                                )
+                            }
+                        }
+                    } else {
+                        self.startCroppedSegment(sourcePixelBuffer: pixelBuffer, adjustedPTS: adjustedPTS)
+                        self.appendCropped(pixelBuffer, adjustedPTS: adjustedPTS)
+                    }
+                    return
                 }
                 self.appendCropped(pixelBuffer, adjustedPTS: adjustedPTS)
             }
@@ -248,8 +301,28 @@ final class SegmentWriter {
             guard let adjustedBuffer = self.retimedCopy(sampleBuffer, adjustedPTS: adjustedPTS) else { return }
             if self.writer == nil {
                 self.pendingAudio.append(adjustedBuffer)
-                if !self.pendingVideo.isEmpty {
-                    self.startPassthroughSegment()
+                if self.cropRect.isFull {
+                    if !self.pendingVideo.isEmpty {
+                        self.startPassthroughSegment()
+                    }
+                } else if let first = self.pendingVideo.first,
+                          let firstPixelBuffer = CMSampleBufferGetImageBuffer(first) {
+                    // First speaker audio arrived: start the cropped
+                    // segment (with audio input) and flush queued frames.
+                    let queued = self.pendingVideo
+                    self.pendingVideo.removeAll()
+                    self.startCroppedSegment(
+                        sourcePixelBuffer: firstPixelBuffer,
+                        adjustedPTS: first.presentationTimeStamp
+                    )
+                    for sample in queued {
+                        if let queuedPixelBuffer = CMSampleBufferGetImageBuffer(sample) {
+                            self.appendCropped(
+                                queuedPixelBuffer,
+                                adjustedPTS: sample.presentationTimeStamp
+                            )
+                        }
+                    }
                 }
                 return
             }
@@ -298,6 +371,24 @@ final class SegmentWriter {
     }
 
     func writeStatus(event: String) {
+        // Lifecycle echoes for the app (Live Activity + shared state).
+        let statusName: String?
+        switch event {
+        case "broadcastStarted": statusName = BroadcastCommandName.statusStarted
+        case "broadcastPausedByCommand", "broadcastPaused": statusName = BroadcastCommandName.statusPaused
+        case "broadcastResumedByCommand", "broadcastResumed": statusName = BroadcastCommandName.statusResumed
+        case "broadcastFinished": statusName = BroadcastCommandName.statusFinished
+        default: statusName = nil
+        }
+        if let statusName {
+            CFNotificationCenterPostNotification(
+                CFNotificationCenterGetDarwinNotifyCenter(),
+                CFNotificationName(statusName as CFString),
+                nil,
+                nil,
+                true
+            )
+        }
         var payload: [String: Any] = [
             "event": event,
             "segments": finishedFileNames,
@@ -441,16 +532,35 @@ final class SegmentWriter {
             )
             guard assetWriter.canAdd(input) else { return }
             assetWriter.add(input)
+            // Speaker/app audio rides in the same file (owner spec:
+            // defined frame + whatever comes out of the speaker).
+            var sessionStart = adjustedPTS
+            if let firstAudio = pendingAudio.first,
+               let audioFormat = CMSampleBufferGetFormatDescription(firstAudio) {
+                let aInput = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: audioFormat)
+                aInput.expectsMediaDataInRealTime = true
+                if assetWriter.canAdd(aInput) {
+                    assetWriter.add(aInput)
+                    audioInput = aInput
+                    sessionStart = CMTimeMinimum(sessionStart, firstAudio.presentationTimeStamp)
+                }
+            }
             guard assetWriter.startWriting() else {
                 NSLog("SegmentWriter(crop): startWriting failed: \(String(describing: assetWriter.error))")
                 return
             }
-            assetWriter.startSession(atSourceTime: adjustedPTS)
+            assetWriter.startSession(atSourceTime: sessionStart)
             writer = assetWriter
             videoInput = input
             pixelAdaptor = adaptor
-            segmentStartTime = adjustedPTS
-            NSLog("SegmentWriter(crop): started \(name) \(encW)x\(encH)")
+            segmentStartTime = sessionStart
+            if let audioInput {
+                for pending in pendingAudio where audioInput.isReadyForMoreMediaData {
+                    audioInput.append(pending)
+                }
+                pendingAudio.removeAll()
+            }
+            NSLog("SegmentWriter(crop): started \(name) \(encW)x\(encH) audio=\(audioInput != nil)")
         } catch {
             NSLog("SegmentWriter(crop): failed: \(error)")
         }
@@ -562,8 +672,10 @@ private func broadcastCommandCallback(
 class SampleHandler: RPBroadcastSampleHandler {
 
     private let segmentWriter = SegmentWriter()
+    private var isFinishingBroadcast = false
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
+        isFinishingBroadcast = false
         registerForCommands()
         segmentWriter.startNewBroadcast()
     }
@@ -579,6 +691,7 @@ class SampleHandler: RPBroadcastSampleHandler {
     }
 
     override func broadcastFinished() {
+        isFinishingBroadcast = true
         unregisterForCommands()
         segmentWriter.finishBroadcast()
     }
@@ -599,15 +712,41 @@ class SampleHandler: RPBroadcastSampleHandler {
     // MARK: - Darwin command channel (app -> extension)
 
     func handleBroadcastCommand(_ command: String) {
+        // Defined-frame crop (values ride in the Darwin name; delivered
+        // by the wildcard observer registered alongside the exact ones).
+        if command.hasPrefix(BroadcastCommandName.cropCustomPrefix) {
+            let values = command.dropFirst(BroadcastCommandName.cropCustomPrefix.count)
+                .split(separator: ".", omittingEmptySubsequences: false)
+            if values.count == 4,
+               let x = Int(values[0]), let y = Int(values[1]),
+               let w = Int(values[2]), let h = Int(values[3]) {
+                segmentWriter.setCropCustom(x: x, y: y, width: w, height: h)
+            }
+            return
+        }
         switch command {
         case BroadcastCommandName.pause:
             segmentWriter.pause()
         case BroadcastCommandName.resume:
             segmentWriter.resume()
         case BroadcastCommandName.stop:
-            // Finishes the current segment/file. Terminating the broadcast
-            // itself remains the system picker's job (Phase 2B device test).
+            // Actually end the broadcast (voice/button Stop). Swift
+            // requires a non-nil Error here; ReplayKit's own
+            // "successful" code signals a clean user stop as closely as
+            // the API allows. Finalize+save explicitly first (the
+            // broadcastFinished() callback may or may not also fire on
+            // this path; both are safe/idempotent). Guarded because
+            // the wildcard observer can deliver the command twice.
+            guard !isFinishingBroadcast else { return }
+            isFinishingBroadcast = true
             segmentWriter.finishBroadcast()
+            finishBroadcastWithError(
+                NSError(
+                    domain: RPRecordingErrorDomain,
+                    code: 0, // RPRecordingErrorCodeSuccessful
+                    userInfo: [NSLocalizedDescriptionKey: "Broadcast stopped"]
+                )
+            )
         case BroadcastCommandName.cropFull:
             segmentWriter.setCrop(.full)
         case BroadcastCommandName.cropHalf:
@@ -639,6 +778,18 @@ class SampleHandler: RPBroadcastSampleHandler {
                 .deliverImmediately
             )
         }
+        // Wildcard observer for dynamic crop.custom.* names (exact-name
+        // observers cannot match parameterized names). Duplicate exact
+        // deliveries are harmless: pause/resume/crop are state-guarded
+        // and stop is guarded by isFinishingBroadcast.
+        CFNotificationCenterAddObserver(
+            center,
+            Unmanaged.passUnretained(self).toOpaque(),
+            broadcastCommandCallback,
+            nil,
+            nil,
+            .deliverImmediately
+        )
     }
 
     private func unregisterForCommands() {

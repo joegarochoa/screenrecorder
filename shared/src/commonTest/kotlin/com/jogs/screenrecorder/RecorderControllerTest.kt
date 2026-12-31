@@ -362,4 +362,64 @@ class RecorderControllerTest {
         assertEquals(900, h)
         assertEquals("16:9", FrameGeometry.aspectLabel(frame, 1600f, 1600f))
     }
+
+    // --- Source-aware routing + broadcast status reconciliation ---
+
+    @Test
+    fun startRoutesSelectedSourceAndFrameToEngine() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        assertEquals(RecordingSource.BROADCAST, c.recordingSource)
+        c.pressStartStop()
+        repeat(RecorderController.COUNTDOWN_SECONDS) { c.tickOneSecond() }
+        assertEquals(1, engine.startCalls)
+        assertEquals(RecordingSource.BROADCAST, engine.lastSource)
+        assertEquals(CropFrame.DEFAULT, engine.lastFrame)
+        assertEquals(CropFrame.DEFAULT, engine.lastCropFrame)
+        c.pressStartStop() // stop
+        c.cycleRecordingSource()
+        assertEquals(RecordingSource.SCREEN_CAPTURE, c.recordingSource)
+        c.setCountdownOption(0)
+        c.pressStartStop()
+        assertEquals(RecordingSource.SCREEN_CAPTURE, engine.lastSource)
+    }
+
+    @Test
+    fun frameEditsPublishCropToEngine() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        c.toggleLock()
+        c.moveFrameBy(100f, 50f, 1000f, 1000f)
+        assertEquals(c.frame, engine.lastCropFrame)
+        c.applyPreset(FramePreset.FULL, 1000f, 1000f)
+        assertEquals(c.frame, engine.lastCropFrame)
+    }
+
+    @Test
+    fun broadcastStatusReconcilesPauseResumeFinish() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        c.setCountdownOption(0)
+        c.pressStartStop()
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        c.handleBroadcastStatus("paused")
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+        assertEquals(0, engine.pauseCalls) // echo only, no re-notify
+        c.handleBroadcastStatus("resumed")
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        c.handleBroadcastStatus("finished")
+        assertEquals(RecorderPhase.IDLE, c.phase)
+        assertEquals(1, c.recordings.size)
+        assertEquals(0, engine.stopCalls) // broadcast already over
+        assertTrue(c.hasTriggeredStopOrPause)
+    }
+
+    @Test
+    fun manualBroadcastStartIsAdoptedWhileIdle() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        c.handleBroadcastStatus("started")
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        assertEquals(0, engine.startCalls) // picker-started, not engine-started
+    }
 }

@@ -14,19 +14,30 @@ enum class CutMode {
     TRIM_START,
 }
 
-/** Recording source: system broadcast vs on-device in-app content (Phase 10). */
+/**
+ * Recording source (owner device finding 2026-12-31): BROADCAST is the
+ * default and the only mode that captures the whole device screen plus
+ * speaker/game audio (ReplayKit extension, cropped to [CropFrame]).
+ * SCREEN_CAPTURE (RPScreenRecorder) and IN_APP capture only inside this
+ * app; they remain selectable debug/skeleton modes.
+ */
 enum class RecordingSource(val label: String) {
-    BROADCAST("Broadcast (ReplayKit)"),
-    SCREEN_CAPTURE("Screen Capture"),
+    BROADCAST("Broadcast — Whole Screen + Speaker"),
+    SCREEN_CAPTURE("This App Only"),
     IN_APP("In-App Content"),
 }
 
-/** Recording backend. Phase 1 uses [FakeRecorderEngine] only — no real capture. */
+/** Recording backend. The engine routes by [RecordingSource]: iOS posts
+ * source-specific bridge notifications (broadcast start goes through the
+ * system picker — iOS forbids silently starting a broadcast). */
 interface RecorderEngine {
-    fun startRecording()
+    fun startRecording(source: RecordingSource, frame: CropFrame)
     fun pauseRecording()
     fun resumeRecording()
     fun stopRecording()
+
+    /** Publish the defined crop frame to the backend (default: ignore). */
+    fun setCrop(frame: CropFrame) {}
 }
 
 class FakeRecorderEngine : RecorderEngine {
@@ -40,11 +51,27 @@ class FakeRecorderEngine : RecorderEngine {
         private set
     var stopCalls = 0
         private set
+    var cropCalls = 0
+        private set
+    var lastSource: RecordingSource? = null
+        private set
+    var lastFrame: CropFrame? = null
+        private set
+    var lastCropFrame: CropFrame? = null
+        private set
 
-    override fun startRecording() { startCalls++ }
+    override fun startRecording(source: RecordingSource, frame: CropFrame) {
+        startCalls++
+        lastSource = source
+        lastFrame = frame
+    }
     override fun pauseRecording() { pauseCalls++ }
     override fun resumeRecording() { resumeCalls++ }
     override fun stopRecording() { stopCalls++ }
+    override fun setCrop(frame: CropFrame) {
+        cropCalls++
+        lastCropFrame = frame
+    }
 }
 
 data class FakeRecording(
@@ -62,6 +89,15 @@ expect fun platformRecorderEngine(): RecorderEngine
  * Registration lives for the process lifetime (app-scoped controller).
  */
 expect fun registerVoiceCommandBridge(handler: (VoiceCommand) -> Unit)
+
+/**
+ * Registers the native broadcast-status bridge (iOS: the Broadcast
+ * Upload Extension echoes started/paused/resumed/finished over Darwin
+ * notifications; Swift reposts them locally). Used to reconcile shared
+ * state when the broadcast actually starts (picker-confirmed) or ends
+ * outside a button press. Android actual is a no-op.
+ */
+expect fun registerBroadcastStatusBridge(handler: (String) -> Unit)
 
 /**
  * Phase 1 state machine (PROJECT.md §3.1–3.4, enable matrix).
@@ -148,6 +184,47 @@ class RecorderController(
 
     init {
         registerVoiceCommandBridge { command -> onVoiceCommand(command) }
+        registerBroadcastStatusBridge { event -> handleBroadcastStatus(event) }
+    }
+
+    /**
+     * Reconcile shared state with the extension's broadcast lifecycle.
+     * "started" confirms a picker-started broadcast (or adopts a manual
+     * picker start made while idle); "finished" finalizes without
+     * re-notifying the engine (the broadcast is already over).
+     */
+    fun handleBroadcastStatus(event: String) {
+        when (event) {
+            "started" -> {
+                if (recordingSource != RecordingSource.BROADCAST) return
+                when (phase) {
+                    RecorderPhase.IDLE, RecorderPhase.COUNTDOWN -> {
+                        resetTimelineForRecording()
+                        phase = RecorderPhase.RECORDING
+                        countdownRemaining = 0
+                        countdownForResume = false
+                        statusMessage = "Broadcast recording — whole screen + speaker audio, cropped to frame"
+                    }
+                    RecorderPhase.RECORDING ->
+                        statusMessage = "Broadcast recording — whole screen + speaker audio, cropped to frame"
+                    RecorderPhase.PAUSED -> Unit
+                }
+            }
+            "paused" -> if (phase == RecorderPhase.RECORDING) {
+                phase = RecorderPhase.PAUSED
+                hasTriggeredStopOrPause = true
+                statusMessage = "Broadcast paused — video and speaker audio excluded"
+            }
+            "resumed" -> if (phase == RecorderPhase.PAUSED) {
+                phase = RecorderPhase.RECORDING
+                statusMessage = "Broadcast recording"
+            }
+            "finished" -> if (phase == RecorderPhase.RECORDING ||
+                phase == RecorderPhase.PAUSED || phase == RecorderPhase.COUNTDOWN
+            ) {
+                stopInternal(notifyEngine = false)
+            }
+        }
     }
 
     /** Route a recognized transcript (from the mic listener) to the state machine. */
@@ -214,6 +291,7 @@ class RecorderController(
             cutOutSec = null
             statusMessage = "Frame unlocked — drag edges/corners/body to edit"
         } else {
+            engine.setCrop(frame)
             statusMessage = "Frame locked"
         }
     }
@@ -390,15 +468,20 @@ class RecorderController(
         }
     }
 
-    private fun beginRecording() {
+    private fun resetTimelineForRecording() {
         elapsedSeconds = 0L
         originalSeconds = 0L
         excludedRanges = emptyList()
         cutInSec = null
         cutOutSec = null
         showCutPreview = false
+    }
+
+    private fun beginRecording() {
+        resetTimelineForRecording()
         phase = RecorderPhase.RECORDING
-        engine.startRecording()
+        engine.setCrop(frame)
+        engine.startRecording(recordingSource, frame)
         statusMessage = "Recording"
     }
 
@@ -478,8 +561,8 @@ class RecorderController(
         }
     }
 
-    private fun stopInternal() {
-        engine.stopRecording()
+    private fun stopInternal(notifyEngine: Boolean = true) {
+        if (notifyEngine) engine.stopRecording()
         val recording = FakeRecording(
             durationSeconds = elapsedSeconds,
             sizeBytes = estimateSizeBytes(elapsedSeconds),
@@ -524,21 +607,25 @@ class RecorderController(
     fun moveFrameBy(dxPx: Float, dyPx: Float, containerWidthPx: Float, containerHeightPx: Float) {
         if (frameLocked) return
         frame = FrameGeometry.move(frame, dxPx, dyPx, containerWidthPx, containerHeightPx)
+        engine.setCrop(frame)
     }
 
     fun resizeFrameBy(handle: FrameHandle, dxPx: Float, dyPx: Float, containerWidthPx: Float, containerHeightPx: Float) {
         if (frameLocked) return
         frame = FrameGeometry.resize(frame, handle, dxPx, dyPx, containerWidthPx, containerHeightPx)
+        engine.setCrop(frame)
     }
 
     fun snapFrame(containerWidthPx: Float, containerHeightPx: Float) {
         if (frameLocked) return
         frame = FrameGeometry.snap(frame, containerWidthPx, containerHeightPx)
+        engine.setCrop(frame)
     }
 
     fun applyPreset(preset: FramePreset, containerWidthPx: Float, containerHeightPx: Float) {
         if (frameLocked) return
         frame = FrameGeometry.preset(preset, containerWidthPx, containerHeightPx)
+        engine.setCrop(frame)
     }
 
     /** Preview window: last 30s (TRIM_END) or first 30s (TRIM_START). */

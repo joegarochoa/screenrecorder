@@ -16,7 +16,9 @@ class AndroidRecorderEngine(
     private val requestPermission: (Intent) -> Unit,
 ) : RecorderEngine {
 
-    override fun startRecording() {
+    override fun startRecording(source: RecordingSource, frame: CropFrame) {
+        // Android skeleton: source/frame are iOS-routing concerns; the
+        // MediaProjection permission flow is unchanged.
         val manager = context.getSystemService(MediaProjectionManager::class.java) ?: return
         requestPermission(manager.createScreenCaptureIntent())
     }

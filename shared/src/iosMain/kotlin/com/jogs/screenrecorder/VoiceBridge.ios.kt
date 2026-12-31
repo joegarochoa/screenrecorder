@@ -4,6 +4,7 @@ import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 
 private var retainedVoiceHandler: ((VoiceCommand) -> Unit)? = null
+private var retainedBroadcastStatusHandler: ((String) -> Unit)? = null
 
 // Block-observer tokens must be retained: NSNotificationCenter ties
 // the subscription to the returned token's lifetime, so discarding
@@ -38,4 +39,28 @@ actual fun registerVoiceCommandBridge(handler: (VoiceCommand) -> Unit) {
             }
         )
     }
+}
+
+/**
+ * Observes com.jogs.screenrecorder.broadcast.status.* local
+ * notifications (Swift reposts the extension's Darwin status echoes)
+ * and forwards the suffix (started/paused/resumed/finished) to the
+ * shared controller for state reconciliation.
+ */
+actual fun registerBroadcastStatusBridge(handler: (String) -> Unit) {
+    retainedBroadcastStatusHandler = handler
+    val center = NSNotificationCenter.defaultCenter
+    retainedObservers.add(
+        center.addObserverForName(
+            null,
+            null,
+            NSOperationQueue.mainQueue(),
+        ) { notification ->
+            val name = notification?.name as? String ?: return@addObserverForName
+            val prefix = "com.jogs.screenrecorder.broadcast.status."
+            if (name.startsWith(prefix)) {
+                retainedBroadcastStatusHandler?.invoke(name.removePrefix(prefix))
+            }
+        }
+    )
 }

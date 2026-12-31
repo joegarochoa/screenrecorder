@@ -61,6 +61,35 @@ final class InAppRecorder: ObservableObject {
     private var displayLink: CADisplayLink?
     private var startHostTime: CFTimeInterval?
     private var outputURL: URL?
+    private var observers: [NSObjectProtocol] = []
+
+    init() {
+        // Shared-controller bridge (IosNotificationRecorderEngine posts
+        // these when the selected source is In-App Content). Pause has
+        // no in-place equivalent in the offscreen writer, so pause =
+        // finish the file and resume = start a new file.
+        let center = NotificationCenter.default
+        for name in [
+            "com.jogs.screenrecorder.inapp.start",
+            "com.jogs.screenrecorder.inapp.pause",
+            "com.jogs.screenrecorder.inapp.resume",
+            "com.jogs.screenrecorder.inapp.stop",
+        ] {
+            let token = center.addObserver(forName: NSNotification.Name(name), object: nil, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                if name.hasSuffix(".pause") || name.hasSuffix(".stop") {
+                    self.stop()
+                } else {
+                    self.start()
+                }
+            }
+            observers.append(token)
+        }
+    }
+
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
 
     func attach(contentView: UIView) {
         self.contentView = contentView

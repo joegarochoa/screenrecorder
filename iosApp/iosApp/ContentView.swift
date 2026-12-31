@@ -1,3 +1,4 @@
+import Combine
 import ReplayKit
 import SwiftUI
 import UIKit
@@ -40,17 +41,40 @@ struct BroadcastPickerView: UIViewRepresentable {
         let picker = RPSystemBroadcastPickerView()
         picker.preferredExtension = preferredExtension
         picker.showsMicrophoneButton = false
+        BroadcastPickerHolder.view = picker
         return picker
     }
 
     func updateUIView(_ uiView: RPSystemBroadcastPickerView, context: Self.Context) {}
 }
 
+/// Weak reference to the live picker so a shared-controller Start
+/// (button/countdown/voice) can present the system broadcast UI.
+/// The system still requires the user's confirmation in that UI —
+/// iOS forbids silently starting a broadcast.
+enum BroadcastPickerHolder {
+    static weak var view: RPSystemBroadcastPickerView?
+}
+
+func tapBroadcastPicker() {
+    guard let picker = BroadcastPickerHolder.view else { return }
+    _ = tapBroadcastPicker(in: picker)
+}
+
+private func tapBroadcastPicker(in view: UIView) -> Bool {
+    if let button = view as? UIButton {
+        button.sendActions(for: .touchUpInside)
+        return true
+    }
+    return view.subviews.contains { tapBroadcastPicker(in: $0) }
+}
+
 /// App -> extension command channel (Phase 3): Darwin notifications.
 /// The extension drops samples while paused and shifts timestamps on
-/// resume, so pause is excluded from the output with no gap. These
-/// buttons deliver commands only; broadcast start/stop itself remains
-/// the system picker's job (no silent auto-start).
+/// resume, so pause is excluded from the output with no gap. Broadcast
+/// start remains the system picker's job (no silent auto-start); Stop
+/// ends the broadcast from inside the extension, which then saves the
+/// finished segment to Photos.
 enum BroadcastCommands {
     static let pause = "com.jogs.screenrecorder.broadcast.pause"
     static let resume = "com.jogs.screenrecorder.broadcast.resume"
@@ -224,12 +248,19 @@ struct ContentView: View {
             .onAppear {
                 voiceListener.onCommand = { command in
                     // Route through the shared controller (timer/UI state stays
-                    // in sync); it drives ScreenCaptureRecorder via notifications.
+                    // in sync); it drives the selected source via notifications.
                     NotificationCenter.default.post(
                         name: NSNotification.Name("com.jogs.screenrecorder.command.\(command)"),
                         object: nil
                     )
                 }
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: NSNotification.Name("com.jogs.screenrecorder.broadcast.requestStart")
+                )
+            ) { _ in
+                tapBroadcastPicker()
             }
         }
     }

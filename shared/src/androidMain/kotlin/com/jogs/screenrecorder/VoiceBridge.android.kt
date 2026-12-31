@@ -4,3 +4,8 @@ package com.jogs.screenrecorder
 actual fun registerVoiceCommandBridge(handler: (VoiceCommand) -> Unit) {
     // Intentionally no-op: handler is retained by the caller if needed later.
 }
+
+/** No broadcast extension on Android (MediaProjection skeleton instead). */
+actual fun registerBroadcastStatusBridge(handler: (String) -> Unit) {
+    // Intentionally no-op.
+}
