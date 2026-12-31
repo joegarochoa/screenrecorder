@@ -56,6 +56,17 @@ class VoiceCommandsTest {
     }
 
     @Test
+    fun externalStartCommandResumesWhilePaused() {
+        val c = RecorderController()
+        c.pressStartStop()
+        repeat(3) { c.tickOneSecond() }
+        c.pressPauseResume()
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+        c.onVoiceCommand(VoiceCommand.START) // ●Rec / voice "start" while paused
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+    }
+
+    @Test
     fun customPhrasesReplaceDefaults() {
         val c = RecorderController()
         c.setVoiceListening(true)

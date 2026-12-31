@@ -150,9 +150,18 @@ struct ContentView: View {
                     .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
-                    Button("● Rec") { screenRecorder.startSegment() }
-                    Button("❚❚ Pause") { screenRecorder.pauseSegment() }
-                    Button("■ Stop") { screenRecorder.stopAll() }
+                    Button("● Rec") {
+                        NotificationCenter.default.post(
+                            name: NSNotification.Name("com.jogs.screenrecorder.command.start"), object: nil)
+                    }
+                    Button("❚❚ Pause") {
+                        NotificationCenter.default.post(
+                            name: NSNotification.Name("com.jogs.screenrecorder.command.pause"), object: nil)
+                    }
+                    Button("■ Stop") {
+                        NotificationCenter.default.post(
+                            name: NSNotification.Name("com.jogs.screenrecorder.command.stop"), object: nil)
+                    }
                     Text(screenRecorder.status)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -198,13 +207,12 @@ struct ContentView: View {
             }
             .onAppear {
                 voiceListener.onCommand = { command in
-                    switch command {
-                    case "start": screenRecorder.startSegment()
-                    case "stop": screenRecorder.stopAll()
-                    case "pause": screenRecorder.pauseSegment()
-                    case "resume": screenRecorder.startSegment()
-                    default: break
-                    }
+                    // Route through the shared controller (timer/UI state stays
+                    // in sync); it drives ScreenCaptureRecorder via notifications.
+                    NotificationCenter.default.post(
+                        name: NSNotification.Name("com.jogs.screenrecorder.command.\(command)"),
+                        object: nil
+                    )
                 }
             }
         }

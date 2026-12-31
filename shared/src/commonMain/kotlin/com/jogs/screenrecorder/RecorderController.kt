@@ -56,6 +56,14 @@ data class FakeRecording(
 expect fun platformRecorderEngine(): RecorderEngine
 
 /**
+ * Registers the platform voice/command bridge (iOS: NSNotificationCenter
+ * observers posting com.jogs.screenrecorder.command.* into this handler).
+ * Android actual is a no-op (voice listener is iOS-only for now).
+ * Registration lives for the process lifetime (app-scoped controller).
+ */
+expect fun registerVoiceCommandBridge(handler: (VoiceCommand) -> Unit)
+
+/**
  * Phase 1 state machine (PROJECT.md §3.1–3.4, enable matrix).
  *
  * Invariants enforced here, independent of UI button enabled flags:
@@ -138,17 +146,30 @@ class RecorderController(
         }
     }
 
+    init {
+        registerVoiceCommandBridge { command -> onVoiceCommand(command) }
+    }
+
     /** Route a recognized transcript (from the mic listener) to the state machine. */
     fun onVoiceTranscript(transcript: String): VoiceCommand? {
         val command = VoiceCommandMatcher.match(transcript, voiceSettings) ?: return null
+        onVoiceCommand(command)
+        return command
+    }
+
+    /** Single entry point for external commands (voice + Swift command buttons). */
+    fun onVoiceCommand(command: VoiceCommand) {
         when (command) {
-            VoiceCommand.START -> if (phase == RecorderPhase.IDLE) pressStartStop()
+            VoiceCommand.START -> when (phase) {
+                RecorderPhase.IDLE -> pressStartStop()
+                RecorderPhase.PAUSED -> pressPauseResume() // ●Rec / voice "start" also resumes a paused segment
+                else -> Unit
+            }
             VoiceCommand.STOP -> if (phase != RecorderPhase.IDLE) pressStartStop()
             VoiceCommand.PAUSE -> if (phase == RecorderPhase.RECORDING) pressPauseResume()
             VoiceCommand.RESUME -> if (phase == RecorderPhase.PAUSED) pressPauseResume()
         }
         statusMessage = "Voice: $command"
-        return command
     }
 
     val canChangeQuality: Boolean
