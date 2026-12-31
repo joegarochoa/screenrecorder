@@ -120,6 +120,8 @@ struct ContentView: View {
     @StateObject private var inAppRecorder = InAppRecorder()
     @StateObject private var screenRecorder = ScreenCaptureRecorder()
     @StateObject private var voiceListener = VoiceCommandListener()
+    @StateObject private var previewStore = SegmentPreviewStore()
+    @State private var showPreview = false
     @State private var showInAppContent = false
     @State private var showVoiceSettings = false
     @AppStorage("voice.start") private var voiceStart = "start recording"
@@ -181,6 +183,20 @@ struct ContentView: View {
                         .frame(width: 44, height: 44)
                 }
                 .padding(.horizontal, 16)
+
+                HStack(spacing: 8) {
+                    Button("Preview End") { showPreview = true; previewStore.load(beginning: false) }
+                    Button("Preview Start") { showPreview = true; previewStore.load(beginning: true) }
+                    if showPreview {
+                        Button("Hide") { showPreview = false }
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+
+                if showPreview {
+                    CutPreviewStripView(store: previewStore)
+                }
 
                 HStack(spacing: 8) {
                     Button(voiceListener.isListening ? "🎙 Stop Listen" : "🎙 Listen") { voiceListener.toggle() }
