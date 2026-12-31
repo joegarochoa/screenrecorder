@@ -52,6 +52,9 @@ data class FakeRecording(
     val sizeBytes: Long,
 )
 
+/** Platform recording engine factory (actuals in androidMain/iosMain). */
+expect fun platformRecorderEngine(): RecorderEngine
+
 /**
  * Phase 1 state machine (PROJECT.md §3.1–3.4, enable matrix).
  *
@@ -63,7 +66,7 @@ data class FakeRecording(
  *   Resume is instant (no countdown).
  */
 class RecorderController(
-    private val engine: RecorderEngine = FakeRecorderEngine(),
+    private val engine: RecorderEngine = platformRecorderEngine(),
 ) {
     var phase by mutableStateOf(RecorderPhase.IDLE)
         private set
@@ -92,7 +95,7 @@ class RecorderController(
         private set
     var recordings by mutableStateOf<List<FakeRecording>>(emptyList())
         private set
-    var statusMessage by mutableStateOf("Phase 1 fake engine — no real recording")
+    var statusMessage by mutableStateOf("Ready")
         private set
     var watermark by mutableStateOf(WatermarkSettings())
         private set
@@ -215,7 +218,7 @@ class RecorderController(
             RecorderPhase.RECORDING -> {
                 engine.pauseRecording()
                 phase = RecorderPhase.PAUSED
-                statusMessage = "Paused (fake)"
+                statusMessage = "Paused"
             }
             RecorderPhase.PAUSED -> {
                 if (resumeCountdownOptionSec > 0) {
@@ -226,7 +229,7 @@ class RecorderController(
                 } else {
                     engine.resumeRecording()
                     phase = RecorderPhase.RECORDING
-                    statusMessage = "Recording (fake)"
+                    statusMessage = "Recording"
                 }
             }
             else -> Unit
@@ -334,7 +337,7 @@ class RecorderController(
                         countdownForResume = false
                         phase = RecorderPhase.RECORDING
                         engine.resumeRecording()
-                        statusMessage = "Recording (fake)"
+                        statusMessage = "Recording"
                     } else {
                         beginRecording()
                     }
@@ -357,7 +360,7 @@ class RecorderController(
         showCutPreview = false
         phase = RecorderPhase.RECORDING
         engine.startRecording()
-        statusMessage = "Recording (fake)"
+        statusMessage = "Recording"
     }
 
     // Phase 7 helpers.
@@ -416,14 +419,14 @@ class RecorderController(
     fun onInterruption() {
         if (phase == RecorderPhase.RECORDING) {
             pressPauseResume()
-            statusMessage = "Paused by interruption (fake)"
+            statusMessage = "Paused by interruption"
         }
     }
 
     fun onRotationChanged() {
         if (phase == RecorderPhase.RECORDING) {
             pressPauseResume()
-            statusMessage = "Paused by rotation (fake)"
+            statusMessage = "Paused by rotation"
         }
     }
 
@@ -451,7 +454,7 @@ class RecorderController(
         cutInSec = null
         cutOutSec = null
         showCutPreview = false
-        statusMessage = "Saved fake recording ${formatElapsed(recording.durationSeconds)}"
+        statusMessage = "Saved recording ${formatElapsed(recording.durationSeconds)}"
     }
 
     // Watermark (Phase 6 skeleton; editable any time, applied per-frame in extension).

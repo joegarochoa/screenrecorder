@@ -300,7 +300,7 @@ fun RecorderScreen(controller: RecorderController) {
             Text(controller.statusMessage, style = MaterialTheme.typography.bodySmall)
             if (controller.recordings.isNotEmpty()) {
                 Text(
-                    "Recordings (${controller.recordings.size}) — Phase 8 library (fake files)",
+                    "Recordings (${controller.recordings.size}) — Phase 8 library",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 androidx.compose.foundation.lazy.LazyColumn(

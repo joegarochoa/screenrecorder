@@ -18,6 +18,35 @@ final class ScreenCaptureRecorder: ObservableObject {
 
     private var segmentIndex = 0
     private var currentSegmentURL: URL?
+    private var observers: [NSObjectProtocol] = []
+
+    init() {
+        // Shared-controller bridge (IosNotificationRecorderEngine posts
+        // these in-process notifications for Compose Start/Pause/Stop).
+        let center = NotificationCenter.default
+        let names = [
+            "com.jogs.screenrecorder.screencapture.start",
+            "com.jogs.screenrecorder.screencapture.pause",
+            "com.jogs.screenrecorder.screencapture.stop",
+        ]
+        for name in names {
+            let token = center.addObserver(forName: NSNotification.Name(name), object: nil, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                if name.hasSuffix(".start") {
+                    self.startSegment()
+                } else if name.hasSuffix(".pause") {
+                    self.pauseSegment()
+                } else {
+                    self.stopAll()
+                }
+            }
+            observers.append(token)
+        }
+    }
+
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
 
     static func recordingsDirectory() -> URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
