@@ -8,6 +8,12 @@ enum class RecorderPhase {
     IDLE, COUNTDOWN, RECORDING, PAUSED,
 }
 
+/** Recording source: system broadcast vs on-device in-app content (Phase 10). */
+enum class RecordingSource(val label: String) {
+    BROADCAST("Broadcast (ReplayKit)"),
+    IN_APP("In-App Content"),
+}
+
 /** Recording backend. Phase 1 uses [FakeRecorderEngine] only — no real capture. */
 interface RecorderEngine {
     fun startRecording()
@@ -96,6 +102,8 @@ class RecorderController(
     var countdownOptionSec by mutableStateOf(3)
         private set
     var filenameTemplate by mutableStateOf("screenrecorder-{index}-{seconds}s")
+        private set
+    var recordingSource by mutableStateOf(RecordingSource.BROADCAST)
         private set
 
     val canChangeQuality: Boolean
@@ -273,6 +281,17 @@ class RecorderController(
     fun setTouchIndicator(enabled: Boolean) { touchIndicatorEnabled = enabled }
     fun setGridGuides(enabled: Boolean) { gridGuidesEnabled = enabled }
     fun setAutoSave(enabled: Boolean) { autoSaveEnabled = enabled }
+
+    /** Phase 10: switch recording source; only while idle. */
+    fun cycleRecordingSource() {
+        if (phase != RecorderPhase.IDLE) return
+        recordingSource = if (recordingSource == RecordingSource.BROADCAST) {
+            RecordingSource.IN_APP
+        } else {
+            RecordingSource.BROADCAST
+        }
+        statusMessage = "Source: ${recordingSource.label}"
+    }
 
     fun cycleCountdownOption() {
         if (phase != RecorderPhase.IDLE) return

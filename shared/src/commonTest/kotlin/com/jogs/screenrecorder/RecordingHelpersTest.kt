@@ -83,6 +83,21 @@ class RecordingHelpersTest {
     }
 
     @Test
+    fun recordingSourceCyclesOnlyWhileIdle() {
+        val c = RecorderController()
+        assertEquals(RecordingSource.BROADCAST, c.recordingSource)
+        c.cycleRecordingSource()
+        assertEquals(RecordingSource.IN_APP, c.recordingSource)
+        c.pressStartStop()
+        repeat(3) { c.tickOneSecond() } // recording (fake)
+        c.cycleRecordingSource() // ignored while recording
+        assertEquals(RecordingSource.IN_APP, c.recordingSource)
+        c.pressStartStop()
+        c.cycleRecordingSource()
+        assertEquals(RecordingSource.BROADCAST, c.recordingSource)
+    }
+
+    @Test
     fun audioAndTogglesDefaultOffExceptAutosave() {
         val c = RecorderController()
         assertFalse(c.micEnabled)

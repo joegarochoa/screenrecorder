@@ -88,13 +88,33 @@ struct BroadcastCommandBar: View {
     }
 }
 
+struct InAppContentHost: UIViewRepresentable {
+    let recorder: InAppRecorder
+
+    func makeUIView(context: Self.Context) -> InAppContentView {
+        let view = InAppContentView()
+        recorder.attach(contentView: view)
+        return view
+    }
+
+    func updateUIView(_ uiView: InAppContentView, context: Self.Context) {}
+}
+
 struct ContentView: View {
+    @StateObject private var inAppRecorder = InAppRecorder()
+
     var body: some View {
         ZStack {
             ComposeView()
                 .ignoresSafeArea()
 
             VStack {
+                InAppContentHost(recorder: inAppRecorder)
+                    .frame(height: 150)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+
                 Spacer()
                 HStack(alignment: .bottom) {
                     BroadcastCommandBar()
@@ -105,6 +125,17 @@ struct ContentView: View {
                 }
                 .padding(.bottom, 84)
                 .padding(.trailing, 16)
+
+                HStack(spacing: 8) {
+                    Button("InApp Rec") { inAppRecorder.start() }
+                    Button("InApp Stop") { inAppRecorder.stop() }
+                    Text(inAppRecorder.status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(.leading, 16)
+                .padding(.bottom, 8)
             }
         }
     }

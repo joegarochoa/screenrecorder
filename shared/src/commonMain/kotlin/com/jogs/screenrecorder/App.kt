@@ -239,6 +239,15 @@ fun RecorderScreen(controller: RecorderController) {
                     Text(if (controller.gridGuidesEnabled) "Grid On" else "Grid Off", fontSize = 12.sp)
                 }
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = { controller.cycleRecordingSource() },
+                    enabled = controller.phase == RecorderPhase.IDLE,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text("Source: ${controller.recordingSource.label}", fontSize = 12.sp)
+                }
+            }
             if (controller.touchIndicatorEnabled && controller.phase == RecorderPhase.RECORDING) {
                 Box(
                     Modifier
