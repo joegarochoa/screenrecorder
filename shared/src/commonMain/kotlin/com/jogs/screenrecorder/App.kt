@@ -223,6 +223,13 @@ fun RecorderScreen(controller: RecorderController) {
                 ) {
                     Text("Countdown ${controller.countdownOptionSec}s", fontSize = 12.sp)
                 }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = { controller.cycleResumeCountdownOption() },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text("Resume ${controller.resumeCountdownOptionSec}s", fontSize = 12.sp)
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
@@ -342,6 +349,15 @@ fun RecorderScreen(controller: RecorderController) {
             text = {
                 Column {
                     Text("Nothing is cut yet. Slide IN to the unwanted scene start:")
+                    Row {
+                        Button(onClick = { controller.selectCutMode(CutMode.TRIM_END) }) {
+                            Text("Cut to End")
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(onClick = { controller.selectCutMode(CutMode.TRIM_START) }) {
+                            Text("Cut from Start")
+                        }
+                    }
                     Text("IN: ${RecorderController.formatElapsed(inn)}")
                     if (previewEnd > previewStart) {
                         Slider(
@@ -350,8 +366,20 @@ fun RecorderScreen(controller: RecorderController) {
                             valueRange = previewStart.toFloat()..previewEnd.toFloat(),
                         )
                     }
-                    Text("OUT: end of recording (truncate)")
-                    Text("Remove: ${RecorderController.formatElapsed(maxOf(0L, controller.originalSeconds - inn))} to end")
+                    Text(
+                        if (controller.cutMode == CutMode.TRIM_START) {
+                            "OUT: scene time (keep from here onwards)"
+                        } else {
+                            "OUT: end of recording (truncate)"
+                        },
+                    )
+                    Text(
+                        if (controller.cutMode == CutMode.TRIM_START) {
+                            "Remove first: ${RecorderController.formatElapsed(inn)}"
+                        } else {
+                            "Remove: ${RecorderController.formatElapsed(maxOf(0L, controller.originalSeconds - inn))} to end"
+                        },
+                    )
                     Text("Kept after cut: ${RecorderController.formatElapsed(controller.keptDurationAfterCut())}")
                 }
             },

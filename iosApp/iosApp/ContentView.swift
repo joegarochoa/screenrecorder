@@ -58,6 +58,7 @@ enum BroadcastCommands {
     static let cropFull = "com.jogs.screenrecorder.broadcast.crop.full"
     static let cropHalf = "com.jogs.screenrecorder.broadcast.crop.half"
     static let cutPreview = "com.jogs.screenrecorder.broadcast.cut.preview"
+    static let cutPreviewStart = "com.jogs.screenrecorder.broadcast.cut.previewStart"
     static let cutConfirm = "com.jogs.screenrecorder.broadcast.cut.confirm"
     static let watermarkOff = "com.jogs.screenrecorder.broadcast.watermark.off"
     static let watermarkText = "com.jogs.screenrecorder.broadcast.watermark.text"
@@ -84,6 +85,7 @@ struct BroadcastCommandBar: View {
             Button("Crop Full") { send(BroadcastCommands.cropFull, "crop full") }
             Button("Crop Half") { send(BroadcastCommands.cropHalf, "crop half") }
             Button("Cut Preview") { send(BroadcastCommands.cutPreview, "cut preview") }
+            Button("Cut Start") { send(BroadcastCommands.cutPreviewStart, "cut start preview") }
             Button("Cut Confirm") { send(BroadcastCommands.cutConfirm, "cut confirm") }
             Button("WM Off") { send(BroadcastCommands.watermarkOff, "watermark off") }
             Button("WM Text") { send(BroadcastCommands.watermarkText, "watermark text") }

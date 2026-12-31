@@ -8,6 +8,12 @@ enum class RecorderPhase {
     IDLE, COUNTDOWN, RECORDING, PAUSED,
 }
 
+/** Cut direction (owner spec 2026-12-31): truncate-to-end or trim-start. */
+enum class CutMode {
+    TRIM_END,
+    TRIM_START,
+}
+
 /** Recording source: system broadcast vs on-device in-app content (Phase 10). */
 enum class RecordingSource(val label: String) {
     BROADCAST("Broadcast (ReplayKit)"),
@@ -78,6 +84,10 @@ class RecorderController(
         private set
     var cutOutSec by mutableStateOf<Long?>(null)
         private set
+    var cutMode by mutableStateOf(CutMode.TRIM_END)
+        private set
+    var countdownForResume by mutableStateOf(false)
+        private set
     var showCutPreview by mutableStateOf(false)
         private set
     var recordings by mutableStateOf<List<FakeRecording>>(emptyList())
@@ -101,6 +111,8 @@ class RecorderController(
     var autoSaveEnabled by mutableStateOf(true)
         private set
     var countdownOptionSec by mutableStateOf(3)
+        private set
+    var resumeCountdownOptionSec by mutableStateOf(0)
         private set
     var filenameTemplate by mutableStateOf("screenrecorder-{index}-{seconds}s")
         private set
@@ -154,9 +166,15 @@ class RecorderController(
                 }
             }
             RecorderPhase.COUNTDOWN -> {
-                phase = RecorderPhase.IDLE
                 countdownRemaining = 0
-                statusMessage = "Countdown cancelled"
+                if (countdownForResume) {
+                    countdownForResume = false
+                    phase = RecorderPhase.PAUSED
+                    statusMessage = "Resume countdown cancelled — still paused"
+                } else {
+                    phase = RecorderPhase.IDLE
+                    statusMessage = "Countdown cancelled"
+                }
             }
             RecorderPhase.RECORDING, RecorderPhase.PAUSED -> stopInternal()
         }
@@ -171,25 +189,41 @@ class RecorderController(
                 statusMessage = "Paused (fake)"
             }
             RecorderPhase.PAUSED -> {
-                engine.resumeRecording()
-                phase = RecorderPhase.RECORDING
-                statusMessage = "Recording (fake)"
+                if (resumeCountdownOptionSec > 0) {
+                    countdownForResume = true
+                    phase = RecorderPhase.COUNTDOWN
+                    countdownRemaining = resumeCountdownOptionSec
+                    statusMessage = "Resuming in $resumeCountdownOptionSec…"
+                } else {
+                    engine.resumeRecording()
+                    phase = RecorderPhase.RECORDING
+                    statusMessage = "Recording (fake)"
+                }
             }
             else -> Unit
         }
     }
 
-    /** Cut (Phase 5): auto-pause + open preview of the last 30 content
-     * seconds in original-timeline coordinates. Nothing is cut yet. */
-    fun openCutPreview() {
+    /** Cut (Phase 5): auto-pause + open preview (last 30s for TRIM_END,
+     * first 30s for TRIM_START) in original-timeline coordinates. */
+    fun openCutPreview(mode: CutMode = cutMode) {
         if (!canPressCut) return
+        cutMode = mode
         engine.pauseRecording()
         phase = RecorderPhase.PAUSED
         showCutPreview = true
         val (start, end) = cutPreviewRange()
-        cutInSec = start
+        cutInSec = if (mode == CutMode.TRIM_END) start else end
         cutOutSec = end
         statusMessage = "Cut preview open — nothing cut yet"
+    }
+
+    fun selectCutMode(mode: CutMode) {
+        if (!showCutPreview) return
+        cutMode = mode
+        val (start, end) = cutPreviewRange()
+        cutInSec = if (mode == CutMode.TRIM_END) start else end
+        cutOutSec = end
     }
 
     fun cancelCutPreview() {
@@ -215,30 +249,46 @@ class RecorderController(
         cutOutSec = sec.coerceIn(minOf(end, inn + 1), end)
     }
 
-    /** Owner-confirmed Phase 5 semantics (2026-12-31): cut truncates from
-     * the selected scene start (IN) through the end of the recording. */
+    /** Range that confirming now would exclude, per current cut mode. */
+    fun pendingCutRange(): CutRange? {
+        val inn = cutInSec ?: return null
+        return if (cutMode == CutMode.TRIM_END) {
+            CutRange(inn, originalSeconds)
+        } else {
+            CutRange(0, inn)
+        }
+    }
+
     fun keptDurationAfterTruncate(): Long {
-        val inn = cutInSec ?: return elapsedSeconds
-        return CutEditList.keptDurationSec(originalSeconds, excludedRanges + CutRange(inn, originalSeconds))
+        val range = pendingCutRange() ?: return elapsedSeconds
+        return CutEditList.keptDurationSec(originalSeconds, excludedRanges + range)
     }
 
     val canConfirmCut: Boolean
-        get() = showCutPreview && cutInSec != null && cutOutSec != null && cutOutSec!! > cutInSec!!
+        get() {
+            if (!showCutPreview) return false
+            val inn = cutInSec ?: return false
+            return if (cutMode == CutMode.TRIM_END) inn < originalSeconds else inn > 0
+        }
 
     /** Kept duration if the current selection were confirmed now (truncate semantics). */
     fun keptDurationAfterCut(): Long = keptDurationAfterTruncate()
 
-    /** Confirm truncate: exclude IN..end-of-recording (as of now), stay
-     * paused. Resuming afterwards appends new material after the cut. */
+    /** Confirm cut in the active direction, stay paused. Afterwards,
+     * resuming appends new material after the kept timeline. */
     fun confirmCutPreview() {
         if (!canConfirmCut) return
-        val range = CutRange(cutInSec!!, originalSeconds)
+        val range = pendingCutRange() ?: return
         excludedRanges = CutEditList.normalize(excludedRanges + range, originalSeconds)
         elapsedSeconds = CutEditList.keptDurationSec(originalSeconds, excludedRanges)
         showCutPreview = false
         cutInSec = null
         cutOutSec = null
-        statusMessage = "Truncated at ${RecorderController.formatElapsed(range.startSec)} — removed ${RecorderController.formatElapsed(range.durationSec)} to end"
+        statusMessage = if (cutMode == CutMode.TRIM_END) {
+            "Truncated at ${RecorderController.formatElapsed(range.startSec)} — removed ${RecorderController.formatElapsed(range.durationSec)} to end"
+        } else {
+            "Removed first ${RecorderController.formatElapsed(range.endSecExclusive)} — kept from ${RecorderController.formatElapsed(range.endSecExclusive)} onwards"
+        }
     }
 
     /** One-second clock tick driven by the UI timer. Tests call this directly. */
@@ -251,7 +301,14 @@ class RecorderController(
                 }
                 if (countdownRemaining <= 0) {
                     countdownRemaining = 0
-                    beginRecording()
+                    if (countdownForResume) {
+                        countdownForResume = false
+                        phase = RecorderPhase.RECORDING
+                        engine.resumeRecording()
+                        statusMessage = "Recording (fake)"
+                    } else {
+                        beginRecording()
+                    }
                 }
             }
             RecorderPhase.RECORDING -> {
@@ -297,12 +354,26 @@ class RecorderController(
 
     fun cycleCountdownOption() {
         if (phase != RecorderPhase.IDLE) return
-        countdownOptionSec = when (countdownOptionSec) {
-            0 -> 3
-            3 -> 5
-            else -> 0
-        }
+        val options = listOf(0, 3, 5, 10)
+        countdownOptionSec = options[(options.indexOf(countdownOptionSec) + 1) % options.size]
         statusMessage = "Countdown option: ${countdownOptionSec}s"
+    }
+
+    fun setCountdownOption(sec: Int) {
+        if (phase != RecorderPhase.IDLE) return
+        countdownOptionSec = sec.coerceIn(0, 30)
+    }
+
+    fun cycleResumeCountdownOption() {
+        if (phase != RecorderPhase.IDLE && phase != RecorderPhase.PAUSED) return
+        val options = listOf(0, 3, 5, 10)
+        resumeCountdownOptionSec = options[(options.indexOf(resumeCountdownOptionSec) + 1) % options.size]
+        statusMessage = "Resume countdown: ${resumeCountdownOptionSec}s"
+    }
+
+    fun setResumeCountdownOption(sec: Int) {
+        if (phase != RecorderPhase.IDLE && phase != RecorderPhase.PAUSED) return
+        resumeCountdownOptionSec = sec.coerceIn(0, 30)
     }
 
     fun updateFilenameTemplate(template: String) {
@@ -398,11 +469,15 @@ class RecorderController(
         frame = FrameGeometry.preset(preset, containerWidthPx, containerHeightPx)
     }
 
-    /** Preview window: last 30 content seconds in original-timeline coordinates. */
+    /** Preview window: last 30s (TRIM_END) or first 30s (TRIM_START). */
     fun cutPreviewRange(): Pair<Long, Long> {
         val end = originalSeconds
-        val start = if (end > CUT_PREVIEW_SECONDS) end - CUT_PREVIEW_SECONDS else 0L
-        return start to end
+        return if (cutMode == CutMode.TRIM_START) {
+            0L to minOf(CUT_PREVIEW_SECONDS, end)
+        } else {
+            val start = if (end > CUT_PREVIEW_SECONDS) end - CUT_PREVIEW_SECONDS else 0L
+            start to end
+        }
     }
 
     companion object {

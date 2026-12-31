@@ -33,10 +33,11 @@ enum BroadcastCommandName {
     static let cropFull = "com.jogs.screenrecorder.broadcast.crop.full"
     static let cropHalf = "com.jogs.screenrecorder.broadcast.crop.half"
     static let cutPreview = "com.jogs.screenrecorder.broadcast.cut.preview"
+    static let cutPreviewStart = "com.jogs.screenrecorder.broadcast.cut.previewStart"
     static let cutConfirm = "com.jogs.screenrecorder.broadcast.cut.confirm"
     static let watermarkOff = "com.jogs.screenrecorder.broadcast.watermark.off"
     static let watermarkText = "com.jogs.screenrecorder.broadcast.watermark.text"
-    static let all: [String] = [pause, resume, stop, cropFull, cropHalf, cutPreview, cutConfirm, watermarkOff, watermarkText]
+    static let all: [String] = [pause, resume, stop, cropFull, cropHalf, cutPreview, cutPreviewStart, cutConfirm, watermarkOff, watermarkText]
 }
 
 /// Normalized crop rectangle (0..1, origin top-left) — same model as the
@@ -275,7 +276,7 @@ final class SegmentWriter {
     /// The actual IN/OUT ranges live in the app's shared edit list; the
     /// extension cannot receive parameters over Darwin notifications, so
     /// confirm is acknowledged here and applied at export (Phase 5/2B).
-    func writeCutPreviewStatus() {
+    func writeCutPreviewStatus(beginning: Bool = false) {
         queue.async { [weak self] in
             guard let self else { return }
             var elapsed: Double = 0
@@ -284,8 +285,9 @@ final class SegmentWriter {
             }
             let payload: [String: Any] = [
                 "event": "cutPreviewRequested",
-                "previewStartSeconds": max(0, elapsed - 30),
-                "previewEndSeconds": elapsed,
+                "mode": beginning ? "beginning" : "end",
+                "previewStartSeconds": beginning ? 0 : max(0, elapsed - 30),
+                "previewEndSeconds": beginning ? min(30, elapsed) : elapsed,
                 "date": ISO8601DateFormatter().string(from: Date()),
             ]
             if let data = try? JSONSerialization.data(withJSONObject: payload) {
@@ -611,7 +613,9 @@ class SampleHandler: RPBroadcastSampleHandler {
         case BroadcastCommandName.cropHalf:
             segmentWriter.setCrop(.half)
         case BroadcastCommandName.cutPreview:
-            segmentWriter.writeCutPreviewStatus()
+            segmentWriter.writeCutPreviewStatus(beginning: false)
+        case BroadcastCommandName.cutPreviewStart:
+            segmentWriter.writeCutPreviewStatus(beginning: true)
         case BroadcastCommandName.cutConfirm:
             segmentWriter.writeStatus(event: "cutConfirmedRangesHeldByApp")
         case BroadcastCommandName.watermarkOff:

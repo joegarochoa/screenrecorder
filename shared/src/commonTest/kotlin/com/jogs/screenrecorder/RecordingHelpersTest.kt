@@ -39,8 +39,7 @@ class RecordingHelpersTest {
     fun countdownOptionZeroStartsImmediately() {
         val engine = FakeRecorderEngine()
         val c = RecorderController(engine)
-        c.cycleCountdownOption() // 3 -> 5
-        c.cycleCountdownOption() // 5 -> 0
+        c.setCountdownOption(0)
         assertEquals(0, c.countdownOptionSec)
         c.pressStartStop()
         assertEquals(RecorderPhase.RECORDING, c.phase)

@@ -133,6 +133,57 @@ class RecorderControllerTest {
         assertEquals(0L, c.elapsedSeconds)
     }
 
+    @Test
+    fun resumeCountdownDelaysResumeUntilTicksComplete() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        c.setResumeCountdownOption(3)
+        c.pressStartStop()
+        repeat(3) { c.tickOneSecond() }
+        repeat(2) { c.tickOneSecond() }
+        c.pressPauseResume()
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+        c.pressPauseResume()
+        assertEquals(RecorderPhase.COUNTDOWN, c.phase)
+        assertTrue(c.countdownForResume)
+        assertEquals(0, engine.resumeCalls)
+        repeat(3) { c.tickOneSecond() }
+        assertEquals(RecorderPhase.RECORDING, c.phase)
+        assertEquals(1, engine.resumeCalls)
+        assertEquals(2L, c.elapsedSeconds)
+    }
+
+    @Test
+    fun resumeCountdownCancelReturnsToPaused() {
+        val engine = FakeRecorderEngine()
+        val c = RecorderController(engine)
+        c.setResumeCountdownOption(5)
+        c.pressStartStop()
+        repeat(3) { c.tickOneSecond() }
+        c.pressPauseResume()
+        c.pressPauseResume()
+        assertEquals(RecorderPhase.COUNTDOWN, c.phase)
+        c.tickOneSecond()
+        c.pressStartStop() // cancel resume countdown
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+        assertFalse(c.countdownForResume)
+        assertEquals(0, engine.resumeCalls)
+    }
+
+    @Test
+    fun cutTrimStartRemovesBeginningOnly() {
+        val c = recordingController()
+        repeat(45) { c.tickOneSecond() }
+        c.openCutPreview(CutMode.TRIM_START)
+        assertEquals(0L to 30L, c.cutPreviewRange())
+        c.setCutIn(12)
+        assertEquals(33L, c.keptDurationAfterCut())
+        c.confirmCutPreview()
+        assertEquals(33L, c.elapsedSeconds)
+        assertEquals(listOf(CutRange(0, 12)), c.excludedRanges)
+        assertEquals(RecorderPhase.PAUSED, c.phase)
+    }
+
     // --- Cut (fake preview in Phase 1) ---
 
     @Test
