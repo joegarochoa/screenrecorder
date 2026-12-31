@@ -100,6 +100,10 @@ PASS (if pursued): record 20s on Android, pause 5s mid-way, output duration excl
 ### Phase 10 - OPTIONAL in-app content mode
 Only if requested later: record only app canvas offscreen so controls truly never captured, even full-frame.
 
+### Phase 11 - Voice commands (owner-added 2026-12-31, free skeleton)
+User-defined phrases for start/stop/pause/resume heard via the microphone only (on-device Speech recognition, not device/game audio output routed into the recognizer). Phrases are editable in-app and persisted (UserDefaults on iOS / shared settings mirror). Background audio mode allows listening while other apps are in use. Speaker-identity verification (only the owner's voice timbre) is NOT provided by the Speech framework and is deferred; protection against falsely triggering from nearby media/dialogue is custom exact phrases + longest-match + mic-only input.
+PASS (device): with recording idle, owner speaks each custom phrase near the iPad and the matching action fires; game/dialogue audio alone does not trigger; commands do not get recorded into the movie (mic track stays off for ScreenCapture). Simulator/CI verifies compile/launch only.
+
 ## 6. Rules For Coding Agent
 - One phase per session. Do not jump ahead. At PASS gate, summarize changed files, how to test, known limits, then STOP and wait.
 - Do not use private iOS APIs, do not promise system overlay.

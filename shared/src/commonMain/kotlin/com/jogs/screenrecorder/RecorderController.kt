@@ -118,6 +118,35 @@ class RecorderController(
         private set
     var recordingSource by mutableStateOf(RecordingSource.BROADCAST)
         private set
+    var voiceSettings by mutableStateOf(VoiceCommandSettings())
+        private set
+
+    fun setVoiceListening(enabled: Boolean) {
+        voiceSettings = voiceSettings.copy(enabled = enabled)
+    }
+
+    fun setVoicePhrase(command: VoiceCommand, phrase: String) {
+        if (phase == RecorderPhase.RECORDING) return
+        voiceSettings = when (command) {
+            VoiceCommand.START -> voiceSettings.copy(startPhrase = phrase)
+            VoiceCommand.STOP -> voiceSettings.copy(stopPhrase = phrase)
+            VoiceCommand.PAUSE -> voiceSettings.copy(pausePhrase = phrase)
+            VoiceCommand.RESUME -> voiceSettings.copy(resumePhrase = phrase)
+        }
+    }
+
+    /** Route a recognized transcript (from the mic listener) to the state machine. */
+    fun onVoiceTranscript(transcript: String): VoiceCommand? {
+        val command = VoiceCommandMatcher.match(transcript, voiceSettings) ?: return null
+        when (command) {
+            VoiceCommand.START -> if (phase == RecorderPhase.IDLE) pressStartStop()
+            VoiceCommand.STOP -> if (phase != RecorderPhase.IDLE) pressStartStop()
+            VoiceCommand.PAUSE -> if (phase == RecorderPhase.RECORDING) pressPauseResume()
+            VoiceCommand.RESUME -> if (phase == RecorderPhase.PAUSED) pressPauseResume()
+        }
+        statusMessage = "Voice: $command"
+        return command
+    }
 
     val canChangeQuality: Boolean
         get() = phase == RecorderPhase.IDLE || phase == RecorderPhase.PAUSED

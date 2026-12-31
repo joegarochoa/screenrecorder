@@ -41,6 +41,7 @@ on the Apple-Silicon host.
 | Phases 5–8 (free skeletons) | Implemented locally (cut = truncate-from-scene or trim-from-start (mode selectable in preview) per owner correction 2026-12-31, plus separate resume-countdown option, watermark settings/composite, quality/audio/touch/recovery helpers, recordings list; 54 tests PASS, stub app build PASS); ARM CI run 52794955135 PASS |
 | Phase 9 Android recorder (conditional skeleton) | Implemented locally (MediaProjection foreground service, emulator entire-screen MP4 produced 458,839 B / 27.58 s); pause-accuracy/segments/crop deferred |
 | Phase 10 in-app content mode | Implemented skeleton (offscreen content-view rendering to H.264 in-app; controls excluded by construction, RecordingSource toggle); runtime recording NOT_RUN (needs interactive sim/device taps); unsigned device IPA artifact built by CI run 52877438006 (15,198,673 B) for AltStore sideload; ScreenCaptureRecorder (RPScreenRecorder segment files in Documents/ScreenRecordings, Files-visible) added per owner minimal-UI spec — on-device segment/audio/background verification pending reinstall |
+| Phase 11 voice commands | Implemented locally (custom phrases, mic-only on-device Speech, background audio mode; 62 tests, typecheck/stub build PASS); device trigger/false-trigger test pending reinstall |
 | **Phases 5–9 owner verdict** | **PASS (owner, 2026-12-31)** — visual confirmed on CI launch screenshot (run 52794955135); limitations recorded in TESTING.md |
 
 ### iOS blocker on this Mac (root cause, observed 2026-12-29)

@@ -119,7 +119,13 @@ struct InAppContentHost: UIViewRepresentable {
 struct ContentView: View {
     @StateObject private var inAppRecorder = InAppRecorder()
     @StateObject private var screenRecorder = ScreenCaptureRecorder()
+    @StateObject private var voiceListener = VoiceCommandListener()
     @State private var showInAppContent = false
+    @State private var showVoiceSettings = false
+    @AppStorage("voice.start") private var voiceStart = "start recording"
+    @AppStorage("voice.stop") private var voiceStop = "stop recording"
+    @AppStorage("voice.pause") private var voicePause = "pause recording"
+    @AppStorage("voice.resume") private var voiceResume = "resume recording"
 
     var body: some View {
         ZStack {
@@ -167,7 +173,39 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 16)
 
+                HStack(spacing: 8) {
+                    Button(voiceListener.isListening ? "🎙 Stop Listen" : "🎙 Listen") { voiceListener.toggle() }
+                    Button("Voice Words") { showVoiceSettings.toggle() }
+                    Text(voiceListener.status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+
+                if showVoiceSettings {
+                    VStack(spacing: 4) {
+                        TextField("Start phrase", text: $voiceStart).textFieldStyle(.roundedBorder)
+                        TextField("Stop phrase", text: $voiceStop).textFieldStyle(.roundedBorder)
+                        TextField("Pause phrase", text: $voicePause).textFieldStyle(.roundedBorder)
+                        TextField("Resume phrase", text: $voiceResume).textFieldStyle(.roundedBorder)
+                    }
+                    .font(.caption)
+                    .padding(.horizontal, 16)
+                }
+
                 Spacer()
+            }
+            .onAppear {
+                voiceListener.onCommand = { command in
+                    switch command {
+                    case "start": screenRecorder.startSegment()
+                    case "stop": screenRecorder.stopAll()
+                    case "pause": screenRecorder.pauseSegment()
+                    case "resume": screenRecorder.startSegment()
+                    default: break
+                    }
+                }
             }
         }
     }
