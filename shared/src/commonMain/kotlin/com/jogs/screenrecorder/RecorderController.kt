@@ -11,6 +11,7 @@ enum class RecorderPhase {
 /** Recording source: system broadcast vs on-device in-app content (Phase 10). */
 enum class RecordingSource(val label: String) {
     BROADCAST("Broadcast (ReplayKit)"),
+    SCREEN_CAPTURE("Screen Capture"),
     IN_APP("In-App Content"),
 }
 
@@ -289,11 +290,8 @@ class RecorderController(
     /** Phase 10: switch recording source; only while idle. */
     fun cycleRecordingSource() {
         if (phase != RecorderPhase.IDLE) return
-        recordingSource = if (recordingSource == RecordingSource.BROADCAST) {
-            RecordingSource.IN_APP
-        } else {
-            RecordingSource.BROADCAST
-        }
+        val entries = RecordingSource.entries
+        recordingSource = entries[(entries.indexOf(recordingSource) + 1) % entries.size]
         statusMessage = "Source: ${recordingSource.label}"
     }
 

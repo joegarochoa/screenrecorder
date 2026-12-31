@@ -87,6 +87,8 @@ class RecordingHelpersTest {
         val c = RecorderController()
         assertEquals(RecordingSource.BROADCAST, c.recordingSource)
         c.cycleRecordingSource()
+        assertEquals(RecordingSource.SCREEN_CAPTURE, c.recordingSource)
+        c.cycleRecordingSource()
         assertEquals(RecordingSource.IN_APP, c.recordingSource)
         c.pressStartStop()
         repeat(3) { c.tickOneSecond() } // recording (fake)

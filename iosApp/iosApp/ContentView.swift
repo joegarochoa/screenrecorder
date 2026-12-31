@@ -116,6 +116,7 @@ struct InAppContentHost: UIViewRepresentable {
 
 struct ContentView: View {
     @StateObject private var inAppRecorder = InAppRecorder()
+    @StateObject private var screenRecorder = ScreenCaptureRecorder()
     @State private var showInAppContent = false
 
     var body: some View {
@@ -139,6 +140,17 @@ struct ContentView: View {
 
                 BroadcastCommandBar()
                     .padding(.horizontal, 16)
+
+                HStack(spacing: 8) {
+                    Button("● Rec") { screenRecorder.startSegment() }
+                    Button("❚❚ Pause") { screenRecorder.pauseSegment() }
+                    Button("■ Stop") { screenRecorder.stopAll() }
+                    Text(screenRecorder.status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
                     Button("InApp Rec") { showInAppContent = true; inAppRecorder.start() }
