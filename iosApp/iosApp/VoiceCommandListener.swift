@@ -2,6 +2,7 @@ import AVFoundation
 import Combine
 import Foundation
 import Speech
+import UIKit
 
 /// On-device voice commands (owner spec 2026-12-31).
 /// Input is the microphone only (AVAudioEngine input node via Speech);
@@ -20,6 +21,93 @@ final class VoiceCommandListener: ObservableObject {
     private var recognitionTask: SFSpeechRecognitionTask?
     private var lastCommandKey = ""
     private var lastCommandTime = Date.distantPast
+    // Intent vs. live state: `isListening` stays true (UI shows
+    // "Stop Listen") across interruptions; these drive recovery.
+    // (Owner device finding 2027-01-01: after the broadcast picker /
+    // switching to another app, the audio session interruption killed
+    // the recognizer silently and voice commands stopped working.)
+    private var wantsListening = false
+    private var sessionInterrupted = false
+    private var tapInstalled = false
+    private var observers: [NSObjectProtocol] = []
+
+    init() {
+        let center = NotificationCenter.default
+        let queue = OperationQueue.main
+        observers.append(center.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: queue
+        ) { [weak self] note in self?.handleInterruption(note) })
+        observers.append(center.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: queue
+        ) { [weak self] _ in
+            guard let self, self.wantsListening else { return }
+            self.resumeListening()
+        })
+        observers.append(center.addObserver(
+            forName: AVAudioSession.mediaServicesWereLostNotification, object: nil, queue: queue
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.sessionInterrupted = true
+            if self.wantsListening { self.status = "Voice interrupted (media services) — will resume" }
+        })
+        observers.append(center.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: queue
+        ) { [weak self] _ in self?.resumeListening() })
+        observers.append(center.addObserver(
+            forName: UIApplication.willEnterForegroundNotification, object: nil, queue: queue
+        ) { [weak self] _ in
+            guard let self, self.wantsListening else { return }
+            self.resumeListening()
+        })
+    }
+
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    private func handleInterruption(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        switch type {
+        case .began:
+            sessionInterrupted = true
+            if wantsListening { status = "Voice interrupted — will resume" }
+        case .ended:
+            resumeListening()
+        @unknown default:
+            break
+        }
+    }
+
+    /// Reactivate the session and restart engine + recognition after
+    /// an interruption, route change, or foreground return. No-op
+    /// unless the user enabled listening.
+    func resumeListening() {
+        guard wantsListening else { return }
+        sessionInterrupted = false
+        guard activateSession() else { return }
+        isListening = true
+        // Route/format may have changed: rebuild tap and engine cleanly.
+        if tapInstalled {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
+        if audioEngine.isRunning { audioEngine.stop() }
+        status = "Voice listening…"
+        startRecognition()
+    }
+
+    private func activateSession() -> Bool {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .duckOthers])
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            return true
+        } catch {
+            status = "Audio session failed: \(error.localizedDescription)"
+            return false
+        }
+    }
 
     static let defaults: [String: String] = [
         "start": "start recording",
@@ -77,13 +165,12 @@ final class VoiceCommandListener: ObservableObject {
     }
 
     private func beginListening() {
-        guard !isListening else { return }
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .duckOthers])
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
-        } catch {
-            status = "Audio session failed: \(error.localizedDescription)"
+        guard !wantsListening else { return }
+        wantsListening = true
+        sessionInterrupted = false
+        guard activateSession() else {
+            wantsListening = false
+            isListening = false
             return
         }
         isListening = true
@@ -92,10 +179,16 @@ final class VoiceCommandListener: ObservableObject {
     }
 
     private func startRecognition() {
+        guard wantsListening, !sessionInterrupted else { return }
+        // Clean restart: on-device tasks end after ~1 min / on final
+        // results; never leave the previous task/request dangling.
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        recognitionRequest?.endAudio()
+        recognitionRequest = nil
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")),
               recognizer.isAvailable else {
             status = "Speech recognizer unavailable"
-            stop()
             return
         }
         let request = SFSpeechAudioBufferRecognitionRequest()
@@ -107,16 +200,18 @@ final class VoiceCommandListener: ObservableObject {
 
         let inputNode = audioEngine.inputNode
         let format = inputNode.outputFormat(forBus: 0)
-        if audioEngine.isRunning == false {
+        if format.sampleRate > 0, !tapInstalled {
             inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
                 self?.recognitionRequest?.append(buffer)
             }
-            audioEngine.prepare()
+            tapInstalled = true
+        }
+        audioEngine.prepare()
+        if audioEngine.isRunning == false {
             do {
                 try audioEngine.start()
             } catch {
                 DispatchQueue.main.async { self.status = "Audio engine failed: \(error.localizedDescription)" }
-                stop()
                 return
             }
         }
@@ -133,13 +228,20 @@ final class VoiceCommandListener: ObservableObject {
                     }
                 }
                 if result.isFinal {
-                    DispatchQueue.main.async { if self.isListening { self.startRecognition() } }
+                    DispatchQueue.main.async { [weak self] in self?.restartRecognitionIfNeeded() }
                 }
             }
             if error != nil {
-                DispatchQueue.main.async { if self.isListening { self.startRecognition() } }
+                DispatchQueue.main.async { [weak self] in self?.restartRecognitionIfNeeded() }
             }
         }
+    }
+
+    /// Restart after a final result / task error unless an
+    /// interruption is in progress (recovery runs when it ends).
+    private func restartRecognitionIfNeeded() {
+        guard wantsListening, !sessionInterrupted else { return }
+        startRecognition()
     }
 
     private func fire(command: String, transcript: String) {
@@ -156,12 +258,17 @@ final class VoiceCommandListener: ObservableObject {
     }
 
     func stop() {
+        wantsListening = false
+        sessionInterrupted = false
         isListening = false
         recognitionTask?.cancel()
         recognitionTask = nil
         recognitionRequest?.endAudio()
         recognitionRequest = nil
-        audioEngine.inputNode.removeTap(onBus: 0)
+        if tapInstalled {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
         if audioEngine.isRunning { audioEngine.stop() }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         status = "Voice idle"
