@@ -468,6 +468,25 @@ private fun ControlBar(
             ) {
                 Text("Cut", fontSize = 14.sp)
             }
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when (controller.phase) {
+                            RecorderPhase.RECORDING -> Color.Red
+                            RecorderPhase.PAUSED -> Color(0xFFFF9800)
+                            else -> Color.Gray
+                        },
+                    ),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                RecorderController.formatElapsed(controller.elapsedSeconds),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+            )
         }
     }
 }
