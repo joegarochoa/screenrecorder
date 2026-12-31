@@ -6,8 +6,9 @@
 	<dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
-		<key>NSExtensionPrincipalClass</key>
-		<string>$(PRODUCT_MODULE_NAME).RecordingLiveActivityBundle</string>
+		<!-- No NSExtensionPrincipalClass: WidgetKit extensions are
+		     rejected by installd if one is defined (the @main
+		     WidgetBundle is the entry point). -->
 	</dict>
 </dict>
 </plist>
