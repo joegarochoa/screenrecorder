@@ -347,24 +347,6 @@ fun RecorderScreen(controller: RecorderController) {
                 )
             }
             Text(controller.statusMessage, style = MaterialTheme.typography.bodySmall)
-            if (controller.recordings.isNotEmpty()) {
-                Text(
-                    "Recordings (${controller.recordings.size}) — Phase 8 library",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                androidx.compose.foundation.lazy.LazyColumn(
-                    modifier = Modifier.height(96.dp),
-                ) {
-                    items(controller.recordings.size) { index ->
-                        val rec = controller.recordings[index]
-                        Text(
-                            "${controller.filenameForRecording(index + 1, rec.durationSeconds)} • " +
-                                "${RecorderController.formatElapsed(rec.durationSeconds)} • ${rec.sizeBytes / 1024} KB",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            }
         }
 
         if (controller.phase == RecorderPhase.COUNTDOWN) {

@@ -115,3 +115,17 @@ actual fun registerVoiceStateBridge(handler: (Boolean, String) -> Unit) {
         }
     )
 }
+
+/** Observes broadcast.session local notifications (NSNumber object). */
+actual fun registerBroadcastSessionBridge(handler: (Boolean) -> Unit) {
+    retainedObservers.add(
+        NSNotificationCenter.defaultCenter.addObserverForName(
+            "com.jogs.screenrecorder.broadcast.session",
+            null,
+            NSOperationQueue.mainQueue(),
+        ) { notification ->
+            val active = (notification?.`object` as? NSNumber)?.boolValue ?: false
+            handler(active)
+        }
+    )
+}

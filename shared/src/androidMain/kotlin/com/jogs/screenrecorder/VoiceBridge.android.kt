@@ -13,6 +13,11 @@ actual fun registerBroadcastStatusBridge(handler: (String) -> Unit) {
 /** No App Group persistence on Android yet (frame resets to default). */
 actual fun loadPersistedFrame(): CropFrame? = null
 
+/** No broadcast sessions on Android (MediaProjection skeleton). */
+actual fun registerBroadcastSessionBridge(handler: (Boolean) -> Unit) {
+    // Intentionally no-op: controller default (active) stands.
+}
+
 /** No Swift voice listener on Android. */
 actual fun registerVoiceStateBridge(handler: (Boolean, String) -> Unit) {
     // Intentionally no-op.

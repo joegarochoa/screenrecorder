@@ -41,6 +41,7 @@ final class ScreenCaptureRecorder: ObservableObject {
     /// Set by ContentView: called with the finished clip's file name so
     /// the exporter can produce the cropped file (spec Phase 4).
     var onClipFinished: ((String) -> Void)?
+    private var lastPostedSessionActive: Bool?
     private var lastClipStateSeq = -1
     private var lastClipState = "" 
 
@@ -100,6 +101,13 @@ final class ScreenCaptureRecorder: ObservableObject {
         guard let suite = UserDefaults(suiteName: Self.appGroupIdentifier) else { return }
         let active = suite.bool(forKey: "broadcast.sessionActive")
         broadcastSessionText = active ? "Broadcast session: active" : "Broadcast session: inactive"
+        if lastPostedSessionActive != active {
+            lastPostedSessionActive = active
+            NotificationCenter.default.post(
+                name: NSNotification.Name("com.jogs.screenrecorder.broadcast.session"),
+                object: NSNumber(value: active)
+            )
+        }
 
         if suite.object(forKey: "frame.x") != nil {
             let scale = UIScreen.main.scale

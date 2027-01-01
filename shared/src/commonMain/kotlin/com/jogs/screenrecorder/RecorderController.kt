@@ -127,6 +127,13 @@ expect fun registerBroadcastStatusBridge(handler: (String) -> Unit)
 expect fun loadPersistedFrame(): CropFrame?
 
 /**
+ * Native broadcast-session bridge (iOS: Swift polls the App Group
+ * session flag and posts changes). Gates Broadcast Record so the UI
+ * never fakes a recording without a live session.
+ */
+expect fun registerBroadcastSessionBridge(handler: (Boolean) -> Unit)
+
+/**
  * Native voice-listener state bridge (iOS: Swift posts listening flag +
  * status text). Drives the Helpers voice button label.
  */
@@ -204,6 +211,9 @@ class RecorderController(
         private set
     var voiceStatus by mutableStateOf("Voice idle")
         private set
+    /** False only when native reports no live broadcast session. */
+    var broadcastSessionActive by mutableStateOf(true)
+        private set
 
     fun setVoiceListening(enabled: Boolean) {
         voiceSettings = voiceSettings.copy(enabled = enabled)
@@ -232,6 +242,9 @@ class RecorderController(
         registerVoiceStateBridge { listening, status ->
             voiceListenActive = listening
             voiceStatus = status
+        }
+        registerBroadcastSessionBridge { active ->
+            broadcastSessionActive = active
         }
         // Restore the previously defined frame (spec Phase 2), then
         // publish frame/quality/watermark defaults to the App Group so
@@ -356,6 +369,10 @@ class RecorderController(
         if (!frameLocked) return
         when (phase) {
             RecorderPhase.IDLE -> {
+                if (recordingSource == RecordingSource.BROADCAST && !broadcastSessionActive) {
+                    statusMessage = "No broadcast session — tap the round broadcast button and confirm first"
+                    return
+                }
                 if (countdownOptionSec <= 0) {
                     beginRecording()
                 } else {
@@ -634,7 +651,11 @@ class RecorderController(
         cutInSec = null
         cutOutSec = null
         showCutPreview = false
-        statusMessage = "Saved recording ${formatElapsed(recording.durationSeconds)}"
+        statusMessage = if (recordingSource == RecordingSource.BROADCAST) {
+            "Clip stopped — see Library for original + cropped export"
+        } else {
+            "Saved recording ${formatElapsed(recording.durationSeconds)}"
+        }
     }
 
     private fun publishWatermark() = engine.setWatermark(watermark)

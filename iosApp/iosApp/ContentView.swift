@@ -109,6 +109,7 @@ struct ContentView: View {
                     Spacer()
                 }
                 .padding(.horizontal, 16)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
 
                 if clipExporter.showGauge {
                     VStack(alignment: .leading, spacing: 4) {
