@@ -99,6 +99,12 @@ struct ContentView: View {
                 HStack(spacing: 8) {
                     BroadcastPickerView()
                         .frame(width: 44, height: 44)
+                        .background(Circle().fill(Color.white))
+                        .overlay(Circle().stroke(Color.gray, lineWidth: 1))
+                        .clipShape(Circle())
+                    Text("v1.1")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     Button("Library") { showLibrary = true }
                     Text(screenRecorder.broadcastSessionText)
                         .font(.caption)
