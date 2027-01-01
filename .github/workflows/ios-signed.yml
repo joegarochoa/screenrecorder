@@ -21,7 +21,7 @@ jobs:
   ios-signed:
     name: Build signed iOS app + IPA
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -102,7 +102,7 @@ jobs:
           IOS_PROFILE_SETUPUI_BASE64: ${{ secrets.IOS_PROFILE_SETUPUI_BASE64 }}
           IOS_PROFILE_WIDGET_BASE64: ${{ secrets.IOS_PROFILE_WIDGET_BASE64 }}
 
-      - name: Build iosApp for iOS Device (signed, automatic signing with installed cert/profiles)
+      - name: Build iosApp for iOS Device (signed, manual signing, profiles matched by bundle id)
         run: |
           set -o pipefail
           xcodebuild \
@@ -111,7 +111,8 @@ jobs:
             -configuration Debug \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedDataSigned" \
-            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER= \
             DEVELOPMENT_TEAM=3X7Y747STH \
             ARCHS=arm64 \
             ONLY_ACTIVE_ARCH=YES \
@@ -147,7 +148,7 @@ jobs:
           retention-days: 7
 
       - name: Report failure diagnostics as an issue
-        if: failure() && github.event_name != 'pull_request'
+        if: (failure() || cancelled()) && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -160,6 +161,8 @@ jobs:
             cat "$RUNNER_TEMP/identities.txt" 2>/dev/null || true
             echo '--- p12 bag types ---'
             cat "$RUNNER_TEMP/p12bags.txt" 2>/dev/null || true
+            echo '--- xcodebuild-signed.log tail ---'
+            tail -60 "$RUNNER_TEMP/xcodebuild-signed.log" 2>/dev/null || true
             echo '```'
           } > "$RUNNER_TEMP/diagnostic.md"
           gh issue create --repo "${{ github.repository }}" --title "Signed CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md" || cat "$RUNNER_TEMP/diagnostic.md"
