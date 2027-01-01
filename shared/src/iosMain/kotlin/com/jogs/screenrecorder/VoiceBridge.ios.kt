@@ -98,7 +98,7 @@ actual fun registerVoiceStateBridge(handler: (Boolean, String) -> Unit) {
             null,
             NSOperationQueue.mainQueue(),
         ) { notification ->
-            val value = (notification?.object as? NSNumber)?.boolValue ?: false
+            val value = (notification?.`object` as? NSNumber)?.boolValue ?: false
             retainedVoiceListening = value
             retainedVoiceStateHandler?.invoke(retainedVoiceListening, retainedVoiceStatus)
         }
@@ -109,7 +109,7 @@ actual fun registerVoiceStateBridge(handler: (Boolean, String) -> Unit) {
             null,
             NSOperationQueue.mainQueue(),
         ) { notification ->
-            val value = notification?.object as? String ?: retainedVoiceStatus
+            val value = notification?.`object` as? String ?: retainedVoiceStatus
             retainedVoiceStatus = value
             retainedVoiceStateHandler?.invoke(retainedVoiceListening, retainedVoiceStatus)
         }
