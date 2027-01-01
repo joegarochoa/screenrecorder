@@ -21,9 +21,6 @@ jobs:
     name: Build signed iOS app + IPA
     runs-on: macos-15
     timeout-minutes: 60
-    env:
-      KEYCHAIN_PATH: ${{ runner.temp }}/build.keychain-db
-      CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -67,7 +64,11 @@ jobs:
           IOS_PROFILE_WIDGET_BASE64: ${{ secrets.IOS_PROFILE_WIDGET_BASE64 }}
 
       - name: Import signing certificate
+        env:
+          CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
         run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
           echo "$IOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
           security create-keychain -p "$CERT_PASSWORD" "$KEYCHAIN_PATH"
           security default-keychain -s "$KEYCHAIN_PATH"
@@ -76,8 +77,6 @@ jobs:
           security set-key-partition-list -S apple-too:*,apple: -s -k "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
           rm -f "$RUNNER_TEMP/cert.p12"
-        env:
-          IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
 
       - name: Install provisioning profiles
         run: |
