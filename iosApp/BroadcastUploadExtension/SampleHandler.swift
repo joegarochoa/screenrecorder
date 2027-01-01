@@ -95,9 +95,29 @@ enum CropPlanner {
     }
 }
 
-/// Shared App Group container (Phase 2B). Until provisioned,
-/// `containerURL(forSecurityApplicationGroupIdentifier:)` may return nil
-/// and segments fall back to this extension's own Documents directory.
+/// Broadcast-session flag in the shared App Group defaults, written by
+/// the extension and polled by the main app ("session active/inactive").
+/// The App Group is the ONLY app<->extension channel in the current
+/// design (spec 2027-01-01); if the suite is unavailable (unsigned CI
+/// builds) this is a logged no-op.
+enum BroadcastSessionState {
+    static let activeKey = "broadcast.sessionActive"
+    static let timestampKey = "broadcast.sessionTimestamp"
+
+    static func setActive(_ active: Bool) {
+        guard let defaults = UserDefaults(suiteName: BroadcastContainer.appGroupIdentifier) else {
+            NSLog("BroadcastSessionState: App Group suite unavailable")
+            return
+        }
+        defaults.set(active, forKey: activeKey)
+        defaults.set(Date().timeIntervalSince1970, forKey: timestampKey)
+    }
+}
+
+/// Shared App Group container. With the App Group entitlement applied
+/// (both targets, Personal Team), `containerURL` returns the shared
+/// container; the extension-Documents fallback remains only for
+/// unsigned simulator/CI builds where no group entitlement is applied.
 enum BroadcastContainer {
     static let appGroupIdentifier = "group.com.jogs.screenrecorder"
 
@@ -706,6 +726,7 @@ class SampleHandler: RPBroadcastSampleHandler {
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         isFinishingBroadcast = false
         registerForCommands()
+        BroadcastSessionState.setActive(true)
         segmentWriter.startNewBroadcast()
         segmentWriter.applyCropFromPasteboard()
     }
@@ -723,6 +744,7 @@ class SampleHandler: RPBroadcastSampleHandler {
     override func broadcastFinished() {
         isFinishingBroadcast = true
         unregisterForCommands()
+        BroadcastSessionState.setActive(false)
         segmentWriter.finishBroadcast()
     }
 

@@ -281,6 +281,31 @@ Owner device test proved voice start/stop works but `RPScreenRecorder` captured 
 - [x] Voice-listening survival fix (2027-01-01 owner device FAIL: voice dead during broadcast): interruption/route/media-services/foreground recovery + clean recognition restart in `VoiceCommandListener`; stub app-scheme build PASS — device retest included in the reinstall test below
 - [ ] Device test after reinstall: Start (button/voice) → picker appears → confirm → switch to game/other app ~15 s with sound → Pause phrase (audio+video excluded) → Resume → Stop phrase; open Photos: only defined frame + speaker audio, pause gap excluded — NOT_RUN until reinstall. Known risks: programmatic picker tap may not present on this iOS version (fallback: tap the round picker button manually — started echo still reconciles state); crop re-send races the first frames; `finishBroadcastWithError` may surface a system "stopped" notice; Photos authorization/save from the extension NOT_RUN
 
+### New design spec alignment audit + Phase 1 (2027-01-01, owner-supplied redesign)
+
+Owner supplied a replacement design (Swift/ReplayKit, free signing, session/clips split). Audit of the current build against it:
+
+| Spec requirement | Current state | Action |
+|---|---|---|
+| Picker only, never auto-tap/simulate touches | Programmatic tap existed (`tapBroadcastPicker`) | **Removed (Phase 1 below)**; user taps round picker + confirms once per session |
+| Session ≠ clips; idle session discards frames; many clips per session | Stop ends the broadcast (`finishBroadcastWithError`); one clip ≈ one session | Phase 3 redesign (interim deviation, known) |
+| Comms ONLY via App Group (UserDefaults + container): commands idle/recording/paused/stopClip, frame, quality, watermark | Darwin notifications + pasteboard crop payload (pasteboard added 2027-01-01 for the crop-delivery bug) | Phase 2–3 migration; session flag moved to App Group in Phase 1 |
+| Extension writes ORIGINAL full-screen clip `original_*.mp4` in App Group container | Extension writes cropped `.mov` segment (extension Documents fallback, Photos save) | Phase 3 redesign |
+| Quality ladder Max/1440/1080/720/480/360 (default 2nd-to-max) on ORIGINAL writer | Ladder UI exists (older values), not wired to broadcast encoder; cropped bitrate raised to built-in class 2027-01-01 | Phase 3 wiring |
+| Crop AFTER stop in main app (AVAssetExportSession + composition, progress gauge, cancel/retry, both files kept) | Crop-before-encode in extension (old Phase 4 design) | Phase 4 redesign |
+| Library pairs, per-file delete (Phase 5); watermark in export (Phase 6) | Skeletons from old phases only | Deferred per spec sequencing |
+| Extension ~50 MB: reuse buffers, no full-frame CIImage copies, drop late frames | Cropped path renders CIImage per frame | Phase 3 original-writer rewrite (passthrough/downscale) |
+| Error logging to App Group file | `status.json` in container (group container once entitled; Documents fallback in unsigned builds) | Extend in Phase 3 |
+
+#### New-spec Phase 1 — Skeleton smoke test (implemented locally; device PASS blocked on profile)
+
+- [x] Targets/bundle IDs unchanged; same Personal Team (`3X7Y747STH`); `RPSystemBroadcastPickerView` with `preferredExtension` = extension bundle ID, mic button off (`ContentView.swift`)
+- [x] Auto-tap removed entirely (no touch simulation anywhere; `requestStart` publisher deleted)
+- [x] App Group created: `group.com.jogs.screenrecorder` entitlements on iosApp + BroadcastUploadExtension (Debug/Release `CODE_SIGN_ENTITLEMENTS` verified via `-showBuildSettings`); extension writes `broadcast.sessionActive` + timestamp to the suite on started/finished; main app polls every 0.5 s and shows "Broadcast session: active/inactive" (`ScreenCaptureRecorder.broadcastSessionText`)
+- [x] Unsigned stub app-scheme build PASS with new code (CI will re-verify)
+- [ ] **BLOCKED (owner step): provisioning profiles on file lack the application-groups entitlement** — signed local build error: `Provisioning profile "iOS Team Provisioning Profile: …" doesn't include the application-groups entitlement` (both targets). Owner: open `iosApp/iosApp.xcodeproj` in Xcode → both targets → Signing & Capabilities → + App Groups → add `group.com.jogs.screenrecorder` → let Xcode regenerate profiles. (AltStore may also rewrite group IDs consistently when resigning — the device test below proves which.)
+- [ ] PASS gate on real iPad: install (free signing) → picker shows only our app → tap picker + confirm → main app shows session **active** → stop broadcast from system UI → shows **inactive** — NOT_RUN until profile step + reinstall
+
 ## 5. Known testing limits
 
 - iOS simulator cannot prove ReplayKit Broadcast Extension recording;

@@ -1,4 +1,3 @@
-import Combine
 import ReplayKit
 import SwiftUI
 import UIKit
@@ -41,33 +40,16 @@ struct BroadcastPickerView: UIViewRepresentable {
         let picker = RPSystemBroadcastPickerView()
         picker.preferredExtension = preferredExtension
         picker.showsMicrophoneButton = false
-        BroadcastPickerHolder.view = picker
         return picker
     }
 
     func updateUIView(_ uiView: RPSystemBroadcastPickerView, context: Self.Context) {}
 }
 
-/// Weak reference to the live picker so a shared-controller Start
-/// (button/countdown/voice) can present the system broadcast UI.
-/// The system still requires the user's confirmation in that UI —
-/// iOS forbids silently starting a broadcast.
-enum BroadcastPickerHolder {
-    static weak var view: RPSystemBroadcastPickerView?
-}
-
-func tapBroadcastPicker() {
-    guard let picker = BroadcastPickerHolder.view else { return }
-    _ = tapBroadcastPicker(in: picker)
-}
-
-private func tapBroadcastPicker(in view: UIView) -> Bool {
-    if let button = view as? UIButton {
-        button.sendActions(for: .touchUpInside)
-        return true
-    }
-    return view.subviews.contains { tapBroadcastPicker(in: $0) }
-}
+// Spec (2027-01-01): the picker is NEVER auto-tapped or touch-simulated.
+// The user taps the round picker button and confirms in Apple's system
+// UI exactly once per broadcast session; recording clips inside the
+// session are driven by our own buttons/voice (Phase 3).
 
 /// App -> extension command channel (Phase 3): Darwin notifications.
 /// The extension drops samples while paused and shifts timestamps on
@@ -198,6 +180,9 @@ struct ContentView: View {
                     Text(screenRecorder.status)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Text(screenRecorder.broadcastSessionText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     Spacer()
                 }
                 .padding(.horizontal, 16)
@@ -261,13 +246,6 @@ struct ContentView: View {
                         object: nil
                     )
                 }
-            }
-            .onReceive(
-                NotificationCenter.default.publisher(
-                    for: NSNotification.Name("com.jogs.screenrecorder.broadcast.requestStart")
-                )
-            ) { _ in
-                tapBroadcastPicker()
             }
         }
     }

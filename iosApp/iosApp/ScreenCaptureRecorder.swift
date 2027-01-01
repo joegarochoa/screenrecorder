@@ -17,7 +17,13 @@ import UserNotifications
 /// Documents/ScreenRecordings (visible in the Files app because
 /// UIFileSharingEnabled is set) so the cut/export step can read them.
 final class ScreenCaptureRecorder: ObservableObject {
+    /// Shared App Group suite (written by the Broadcast Extension).
+    static let appGroupIdentifier = "group.com.jogs.screenrecorder"
     @Published var status = "Screen idle"
+    /// "Broadcast session: active/inactive" — polled from App Group
+    /// defaults written by the extension (spec Phase 1 smoke test).
+    @Published var broadcastSessionText = "Broadcast session: inactive"
+    private var sessionPollTimer: Timer?
     @Published var isRecording = false
     @Published var isPaused = false
     @Published private(set) var segmentURLs: [URL] = []
@@ -87,9 +93,28 @@ final class ScreenCaptureRecorder: ObservableObject {
         }
         observers.append(cropToken)
         registerBroadcastStatusObserver()
+        startSessionPolling()
+    }
+
+    /// Polls the extension's session flag in App Group defaults.
+    /// UserDefaults suites are not change-notified cross-process, so a
+    /// short timer is the spec-sanctioned mechanism (Phase 1).
+    private func startSessionPolling() {
+        let suiteName = Self.appGroupIdentifier
+        sessionPollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            let active = UserDefaults(suiteName: suiteName)?
+                .bool(forKey: "broadcast.sessionActive") ?? false
+            let text = active ? "Broadcast session: active" : "Broadcast session: inactive"
+            DispatchQueue.main.async { [weak self] in
+                if self?.broadcastSessionText != text {
+                    self?.broadcastSessionText = text
+                }
+            }
+        }
     }
 
     deinit {
+        sessionPollTimer?.invalidate()
         CFNotificationCenterRemoveObserver(
             CFNotificationCenterGetDarwinNotifyCenter(),
             Unmanaged.passUnretained(self).toOpaque(),

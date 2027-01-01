@@ -57,6 +57,14 @@ Movable control bar at top of screen (draggable within app), 4 buttons:
 - Validation: IN < OUT, minimum cut 0.5s, handles cannot cross, show IN/OUT timestamps in total recording time, not just preview time.
 - Implementation: segment + edit decision list. Mark IN..OUT as excluded range; do not re-encode whole file on cut. Final export skips excluded ranges with continuous timestamps/audio.
 
+> **Architecture superseded 2027-01-01 by owner design spec** (session/clips
+> split, App Group-only communication, no auto-tap of the picker, full-screen
+> ORIGINAL clips in the extension, crop applied AFTER stop via export in the
+> main app, quality ladder on the original writer, library pairs, watermark
+> last). The phase list below is historical; the new spec's Phases 1–6 govern
+> (alignment audit + Phase 1 in `TESTING.md`). One phase at a time, PASS gate
+> on a real iPad per phase.
+
  Phase 0 - Verify base project
 Tasks: open downloaded KMP project, set Gradle JDK 17, run Android app, run iOS app in Xcode on simulator + real iPad if available, document versions in README.
 PASS: Android template app launches (emulator) and iOS template app builds + launches in CI ARM simulator, screenshot/log evidence attached, no Java 25 error. Real-iPad launch if available, otherwise recorded NOT_RUN/deferred. (Phase 0 owner-verdict PASS 2026-12-29 on this basis; see TESTING.md.)
