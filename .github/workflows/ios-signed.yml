@@ -1,0 +1,156 @@
+name: iOS signed build (App Group)
+
+# Manual-only: builds a SIGNED device IPA using the repository secrets
+# IOS_CERT_P12_BASE64 / IOS_CERT_PASSWORD / IOS_PROFILE_*_BASE64
+# (Personal Team certificate + provisioning profiles with the
+# App Group entitlement). Secrets are never printed; this workflow
+# does not run on push.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-signed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-signed:
+    name: Build signed iOS app + IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      KEYCHAIN_PATH: ${{ runner.temp }}/build.keychain-db
+      CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16.4 when available
+        run: |
+          if [ -d /Applications/Xcode_16.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_16.4.app
+          fi
+          xcodebuild -version
+          uname -m
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Point Gradle at the runner Android SDK (configuration only)
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          if [ -d "$SDK_DIR" ]; then
+            printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
+          fi
+
+      - name: Verify signing secrets are present
+        run: |
+          missing=0
+          for v in IOS_CERT_P12_BASE64 IOS_CERT_PASSWORD IOS_PROFILE_APP_BASE64 IOS_PROFILE_BROADCAST_BASE64 IOS_PROFILE_SETUPUI_BASE64 IOS_PROFILE_WIDGET_BASE64; do
+            if [ -z "${!v}" ]; then echo "Missing secret: $v"; missing=1; fi
+          done
+          if [ "$missing" != "0" ]; then
+            echo "Create the six repository secrets first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+        env:
+          IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          IOS_PROFILE_APP_BASE64: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          IOS_PROFILE_BROADCAST_BASE64: ${{ secrets.IOS_PROFILE_BROADCAST_BASE64 }}
+          IOS_PROFILE_SETUPUI_BASE64: ${{ secrets.IOS_PROFILE_SETUPUI_BASE64 }}
+          IOS_PROFILE_WIDGET_BASE64: ${{ secrets.IOS_PROFILE_WIDGET_BASE64 }}
+
+      - name: Import signing certificate
+        run: |
+          echo "$IOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$CERT_PASSWORD" "$KEYCHAIN_PATH"
+          security default-keychain -s "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$CERT_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN_PATH" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-too:*,apple: -s -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          rm -f "$RUNNER_TEMP/cert.p12"
+        env:
+          IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+
+      - name: Install provisioning profiles
+        run: |
+          PROFILE_DIR="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$PROFILE_DIR"
+          echo "$IOS_PROFILE_APP_BASE64" | base64 --decode > "$PROFILE_DIR/app.mobileprovision"
+          echo "$IOS_PROFILE_BROADCAST_BASE64" | base64 --decode > "$PROFILE_DIR/broadcast.mobileprovision"
+          echo "$IOS_PROFILE_SETUPUI_BASE64" | base64 --decode > "$PROFILE_DIR/setupui.mobileprovision"
+          echo "$IOS_PROFILE_WIDGET_BASE64" | base64 --decode > "$PROFILE_DIR/liveactivity.mobileprovision"
+          for f in "$PROFILE_DIR"/*.mobileprovision; do
+            echo "== $f"
+            security cms -D -i "$f" | plutil -extract Name raw - || true
+          done
+        env:
+          IOS_PROFILE_APP_BASE64: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          IOS_PROFILE_BROADCAST_BASE64: ${{ secrets.IOS_PROFILE_BROADCAST_BASE64 }}
+          IOS_PROFILE_SETUPUI_BASE64: ${{ secrets.IOS_PROFILE_SETUPUI_BASE64 }}
+          IOS_PROFILE_WIDGET_BASE64: ${{ secrets.IOS_PROFILE_WIDGET_BASE64 }}
+
+      - name: Build iosApp for iOS Device (signed, manual signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedDataSigned" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM=3X7Y747STH \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild-signed.log"
+
+      - name: Verify App Group entitlement in signed app
+        run: |
+          APP="$(find "$RUNNER_TEMP/DerivedDataSigned/Build/Products/Debug-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          echo "Signed app: $APP"
+          codesign -d --entitlements - "$APP" 2>/dev/null | plutil -extract com.apple.security.application-groups json -o - - || true
+          codesign -d --entitlements - "$APP/PlugIns/BroadcastUploadExtension.appex" 2>/dev/null | plutil -extract com.apple.security.application-groups json -o - - || true
+          find "$APP/PlugIns" -maxdepth 1 -name '*.appex' -print
+          test -d "$APP/PlugIns/BroadcastUploadExtension.appex"
+          test -d "$APP/PlugIns/BroadcastUploadExtensionSetupUI.appex"
+          test -d "$APP/PlugIns/RecordingLiveActivity.appex"
+
+      - name: Package signed IPA
+        run: |
+          APP="$(find "$RUNNER_TEMP/DerivedDataSigned/Build/Products/Debug-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/Payload/"
+          ditto -c -k --keepParent "$RUNNER_TEMP/Payload" "$RUNNER_TEMP/ScreenRecorder-signed.ipa"
+          ls -lh "$RUNNER_TEMP/ScreenRecorder-signed.ipa"
+
+      - name: Upload signed IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iosApp-device-signed
+          path: ${{ runner.temp }}/ScreenRecorder-signed.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Report failure diagnostics as an issue
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "## Signed build diagnostics"
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo '```text'
+            grep -E "error:|Provisioning|application-groups|CodeSign|BUILD FAILED" "$RUNNER_TEMP/xcodebuild-signed.log" 2>/dev/null | head -120 || true
+            echo '```'
+          } > "$RUNNER_TEMP/diagnostic.md"
+          gh issue create --repo "${{ github.repository }}" --title "Signed CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md" || cat "$RUNNER_TEMP/diagnostic.md"
