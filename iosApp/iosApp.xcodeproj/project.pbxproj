@@ -489,7 +489,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PROVISIONING_PROFILE_SPECIFIER = "";
+				PROVISIONING_PROFILE_SPECIFIER = "iOS Team Provisioning Profile: com.jogs.screenrecorder.ScreenRecorder";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -574,6 +574,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				PROVISIONING_PROFILE_SPECIFIER = "iOS Team Provisioning Profile: com.jogs.screenrecorder.ScreenRecorder.LiveActivity";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.LiveActivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -605,7 +606,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PROVISIONING_PROFILE_SPECIFIER = "";
+				PROVISIONING_PROFILE_SPECIFIER = "iOS Team Provisioning Profile: com.jogs.screenrecorder.ScreenRecorder";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -631,6 +632,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				PROVISIONING_PROFILE_SPECIFIER = "iOS Team Provisioning Profile: com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtensionSetupUI";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtensionSetupUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -659,6 +661,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				PROVISIONING_PROFILE_SPECIFIER = "iOS Team Provisioning Profile: com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtensionSetupUI";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtensionSetupUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -687,6 +690,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				PROVISIONING_PROFILE_SPECIFIER = "iOS Team Provisioning Profile: com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -715,6 +719,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				PROVISIONING_PROFILE_SPECIFIER = "iOS Team Provisioning Profile: com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -743,6 +748,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				PROVISIONING_PROFILE_SPECIFIER = "iOS Team Provisioning Profile: com.jogs.screenrecorder.ScreenRecorder.LiveActivity";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.LiveActivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
