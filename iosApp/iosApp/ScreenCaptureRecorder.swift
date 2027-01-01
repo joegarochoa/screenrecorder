@@ -1,6 +1,7 @@
 import ActivityKit
 import Foundation
 import ReplayKit
+import UIKit
 import UserNotifications
 
 /// "This App Only" debug mode via RPScreenRecorder.
@@ -8,9 +9,10 @@ import UserNotifications
 /// IMPORTANT (verified on device 2026-12-31): RPScreenRecorder only
 /// captures windows of THIS app — it cannot see other apps/games and
 /// carries no device/game audio. Whole-screen + speaker-audio capture
-/// is the Broadcast Upload Extension path (picker-started, cropped to
-/// the defined frame by the extension); this class also bridges those
-/// commands/status between the shared controller and the extension.
+/// is the Broadcast Upload Extension path (picker-started session;
+/// clips record the ORIGINAL full screen in the extension and are
+/// cropped to the defined frame by an export in this app). This class
+/// handles only the debug mode plus App Group session/clip polling.
 ///
 /// Pause/resume have no system API, so pause = finish the current
 /// segment file and resume = start a new segment file. Segments land in
@@ -34,10 +36,13 @@ final class ScreenCaptureRecorder: ObservableObject {
     private var liveActivity: Activity<RecordingActivityAttributes>?
     private var liveAccumulated: Double = 0
     private var liveRunStart: Date?
-    /// True between the extension's started/finished Darwin echoes.
-    private var broadcastActive = false
-    /// Latest defined-frame crop (Darwin name), re-sent on broadcast start.
-    private var pendingBroadcastCropName: String?
+    /// Defined-frame pixel size on this device, from the suite frame.
+    @Published var framePixelText = ""
+    /// Set by ContentView: called with the finished clip's file name so
+    /// the exporter can produce the cropped file (spec Phase 4).
+    var onClipFinished: ((String) -> Void)?
+    private var lastClipStateSeq = -1
+    private var lastClipState = "" 
 
     init() {
         // Shared-controller bridge (IosNotificationRecorderEngine posts
@@ -61,38 +66,6 @@ final class ScreenCaptureRecorder: ObservableObject {
             }
             observers.append(token)
         }
-        // Broadcast bridge: shared-controller local commands are
-        // forwarded to the extension over Darwin notifications.
-        for name in [
-            "com.jogs.screenrecorder.broadcast.pause",
-            "com.jogs.screenrecorder.broadcast.resume",
-            "com.jogs.screenrecorder.broadcast.stop",
-        ] {
-            let token = center.addObserver(forName: NSNotification.Name(name), object: nil, queue: .main) { [weak self] _ in
-                guard let self else { return }
-                if name.hasSuffix(".pause") {
-                    self.broadcastDidPause()
-                } else if name.hasSuffix(".resume") {
-                    self.broadcastDidResume()
-                } else {
-                    self.broadcastDidStop()
-                }
-            }
-            observers.append(token)
-        }
-        // Defined-frame crop published by the shared controller:
-        // remember it and publish it for the extension (pasteboard
-        // payload + fixed Darwin signal — parameterized Darwin names
-        // are not delivered cross-process).
-        let cropToken = center.addObserver(forName: nil, object: nil, queue: .main) { [weak self] note in
-            guard let self else { return }
-            let name = note.name.rawValue
-            guard name.hasPrefix("com.jogs.screenrecorder.crop.custom.") else { return }
-            self.pendingBroadcastCropName = name
-            self.publishCropToExtension(name)
-        }
-        observers.append(cropToken)
-        registerBroadcastStatusObserver()
         startSessionPolling()
     }
 
@@ -100,72 +73,19 @@ final class ScreenCaptureRecorder: ObservableObject {
     /// UserDefaults suites are not change-notified cross-process, so a
     /// short timer is the spec-sanctioned mechanism (Phase 1).
     private func startSessionPolling() {
-        let suiteName = Self.appGroupIdentifier
         sessionPollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            let active = UserDefaults(suiteName: suiteName)?
-                .bool(forKey: "broadcast.sessionActive") ?? false
-            let text = active ? "Broadcast session: active" : "Broadcast session: inactive"
             DispatchQueue.main.async { [weak self] in
-                if self?.broadcastSessionText != text {
-                    self?.broadcastSessionText = text
-                }
+                self?.pollAppGroupState()
             }
         }
     }
 
     deinit {
         sessionPollTimer?.invalidate()
-        CFNotificationCenterRemoveObserver(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            Unmanaged.passUnretained(self).toOpaque(),
-            nil,
-            nil
-        )
         observers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
-    // MARK: - Broadcast <-> extension bridge
-
-    /// Writes the defined frame (thousandths from the local crop
-    /// notification name) as JSON to the shared pasteboard and signals
-    /// the extension to re-read it. The extension reads the same
-    /// payload at broadcast start, so manual picker starts are covered.
-    private func publishCropToExtension(_ cropNotificationName: String) {
-        let prefix = "com.jogs.screenrecorder.crop.custom."
-        let values = cropNotificationName.dropFirst(prefix.count)
-            .split(separator: ".", omittingEmptySubsequences: false)
-        guard values.count == 4,
-              let x = Int(values[0]), let y = Int(values[1]),
-              let w = Int(values[2]), let h = Int(values[3]) else { return }
-        let json = "{\"x\":\(x),\"y\":\(y),\"width\":\(w),\"height\":\(h)}"
-        UIPasteboard.general.setValue(json, forPasteboardType: BroadcastCommands.cropPasteboardType)
-        BroadcastCommands.post(BroadcastCommands.cropUpdated)
-    }
-
-    private func broadcastDidPause() {
-        BroadcastCommands.post(BroadcastCommands.pause)
-        let wasRunning = liveRunStart != nil
-        if let runStart = liveRunStart {
-            liveAccumulated += Date().timeIntervalSince(runStart)
-            liveRunStart = nil
-        }
-        if wasRunning || liveActivity != nil {
-            startOrUpdateLiveActivity(phase: "Paused")
-        }
-    }
-
-    private func broadcastDidResume() {
-        BroadcastCommands.post(BroadcastCommands.resume)
-        if liveRunStart == nil { liveRunStart = Date() }
-        startOrUpdateLiveActivity(phase: "Recording")
-    }
-
-    private func broadcastDidStop() {
-        BroadcastCommands.post(BroadcastCommands.stop)
-        liveAccumulated = 0
-        liveRunStart = nil
-        endLiveActivity()
-    }
+    // MARK: - App Group session/clip polling (spec architecture)
 
     private func postLocalBroadcastStatus(_ suffix: String) {
         NotificationCenter.default.post(
@@ -174,61 +94,62 @@ final class ScreenCaptureRecorder: ObservableObject {
         )
     }
 
-    private func registerBroadcastStatusObserver() {
-        let center = CFNotificationCenterGetDarwinNotifyCenter()
-        for name in [
-            "com.jogs.screenrecorder.broadcast.status.started",
-            "com.jogs.screenrecorder.broadcast.status.paused",
-            "com.jogs.screenrecorder.broadcast.status.resumed",
-            "com.jogs.screenrecorder.broadcast.status.finished",
-        ] {
-            CFNotificationCenterAddObserver(
-                center,
-                Unmanaged.passUnretained(self).toOpaque(),
-                broadcastStatusCallback,
-                name as CFString,
-                nil,
-                .deliverImmediately
-            )
-        }
-    }
+    /// Reads session + clip state + defined frame from the shared
+    /// suite. Called from the poll timer on the main queue.
+    func pollAppGroupState() {
+        guard let suite = UserDefaults(suiteName: Self.appGroupIdentifier) else { return }
+        let active = suite.bool(forKey: "broadcast.sessionActive")
+        broadcastSessionText = active ? "Broadcast session: active" : "Broadcast session: inactive"
 
-    /// Extension lifecycle echo (Darwin): drives the Live Activity and
-    /// reposts a local status the shared Kotlin controller reconciles.
-    func handleBroadcastStatus(_ event: String) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            switch event {
-            case "started":
-                self.broadcastActive = true
-                if self.liveRunStart == nil { self.liveRunStart = Date() }
-                self.startOrUpdateLiveActivity(phase: "Recording")
-                if let crop = self.pendingBroadcastCropName {
-                    self.publishCropToExtension(crop)
-                }
-                self.status = "Broadcast recording — whole screen + speaker audio, cropped to frame"
-            case "paused":
-                self.broadcastActive = true
-                if let runStart = self.liveRunStart {
-                    self.liveAccumulated += Date().timeIntervalSince(runStart)
-                    self.liveRunStart = nil
-                }
-                self.startOrUpdateLiveActivity(phase: "Paused")
-            case "resumed":
-                self.broadcastActive = true
-                if self.liveRunStart == nil { self.liveRunStart = Date() }
-                self.startOrUpdateLiveActivity(phase: "Recording")
-            case "finished":
-                self.broadcastActive = false
-                self.liveAccumulated = 0
-                self.liveRunStart = nil
-                self.endLiveActivity()
-                self.status = "Broadcast finished — saved to Photos (check the Photos app)"
-            default:
-                return
-            }
-            self.postLocalBroadcastStatus(event)
+        if suite.object(forKey: "frame.x") != nil {
+            let scale = UIScreen.main.scale
+            let bounds = UIScreen.main.bounds.size
+            let w = Int((suite.double(forKey: "frame.width") * Double(bounds.width) * Double(scale)).rounded())
+            let h = Int((suite.double(forKey: "frame.height") * Double(bounds.height) * Double(scale)).rounded())
+            let text = "Frame: \(w)×\(h) px"
+            if framePixelText != text { framePixelText = text }
         }
+
+        let seq = suite.integer(forKey: "clip.stateSeq")
+        guard seq != lastClipStateSeq else { return }
+        // First poll after launch: adopt current seq without replaying
+        // a stale finished event.
+        let firstPoll = lastClipStateSeq == -1
+        lastClipStateSeq = seq
+        let state = suite.string(forKey: "clip.state") ?? "idle"
+        if firstPoll {
+            lastClipState = state
+            return
+        }
+        let fileName = suite.string(forKey: "clip.fileName") ?? ""
+        switch state {
+        case "recording":
+            let resumed = lastClipState == "paused"
+            if liveRunStart == nil { liveRunStart = Date() }
+            startOrUpdateLiveActivity(phase: "Recording")
+            status = resumed ? "Broadcast clip resumed" : "Broadcast recording — original (full screen) in extension"
+            postLocalBroadcastStatus(resumed ? "resumed" : "started")
+        case "paused":
+            if let runStart = liveRunStart {
+                liveAccumulated += Date().timeIntervalSince(runStart)
+                liveRunStart = nil
+            }
+            startOrUpdateLiveActivity(phase: "Paused")
+            status = "Broadcast clip paused — video + speaker audio excluded"
+            postLocalBroadcastStatus("paused")
+        case "finished":
+            liveAccumulated = 0
+            liveRunStart = nil
+            endLiveActivity()
+            status = "Clip finished: \(fileName) — exporting cropped frame…"
+            postLocalBroadcastStatus("finished")
+            if !fileName.isEmpty {
+                onClipFinished?(fileName)
+            }
+        default:
+            break
+        }
+        lastClipState = state
     }
 
     static func recordingsDirectory() -> URL {
@@ -368,17 +289,3 @@ final class ScreenCaptureRecorder: ObservableObject {
     }
 }
 
-private func broadcastStatusCallback(
-    center: CFNotificationCenter?,
-    observer: UnsafeMutableRawPointer?,
-    name: CFNotificationName?,
-    object: UnsafeRawPointer?,
-    userInfo: CFDictionary?
-) {
-    guard let observer, let name else { return }
-    let recorder = Unmanaged<ScreenCaptureRecorder>.fromOpaque(observer).takeUnretainedValue()
-    let fullName = name.rawValue as String
-    let prefix = "com.jogs.screenrecorder.broadcast.status."
-    guard fullName.hasPrefix(prefix) else { return }
-    recorder.handleBroadcastStatus(String(fullName.dropFirst(prefix.count)))
-}

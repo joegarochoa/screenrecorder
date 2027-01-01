@@ -38,6 +38,12 @@ interface RecorderEngine {
 
     /** Publish the defined crop frame to the backend (default: ignore). */
     fun setCrop(frame: CropFrame) {}
+
+    /** Publish the quality long-edge cap (default: ignore). */
+    fun setQuality(maxDimension: Int) {}
+
+    /** Publish watermark settings (default: ignore). */
+    fun setWatermark(settings: WatermarkSettings) {}
 }
 
 class FakeRecorderEngine : RecorderEngine {
@@ -59,6 +65,10 @@ class FakeRecorderEngine : RecorderEngine {
         private set
     var lastCropFrame: CropFrame? = null
         private set
+    var lastQualityMaxDimension: Int? = null
+        private set
+    var lastWatermark: WatermarkSettings? = null
+        private set
 
     override fun startRecording(source: RecordingSource, frame: CropFrame) {
         startCalls++
@@ -72,6 +82,8 @@ class FakeRecorderEngine : RecorderEngine {
         cropCalls++
         lastCropFrame = frame
     }
+    override fun setQuality(maxDimension: Int) { lastQualityMaxDimension = maxDimension }
+    override fun setWatermark(settings: WatermarkSettings) { lastWatermark = settings }
 }
 
 data class FakeRecording(
@@ -98,6 +110,9 @@ expect fun registerVoiceCommandBridge(handler: (VoiceCommand) -> Unit)
  * outside a button press. Android actual is a no-op.
  */
 expect fun registerBroadcastStatusBridge(handler: (String) -> Unit)
+
+/** Previously persisted defined frame (App Group on iOS), if any. */
+expect fun loadPersistedFrame(): CropFrame?
 
 /**
  * Phase 1 state machine (PROJECT.md §3.1–3.4, enable matrix).
@@ -185,11 +200,14 @@ class RecorderController(
     init {
         registerVoiceCommandBridge { command -> onVoiceCommand(command) }
         registerBroadcastStatusBridge { event -> handleBroadcastStatus(event) }
-        // Publish the default frame immediately so the broadcast
-        // extension always has a crop to apply, even when the picker
-        // is started manually without pressing Start (owner device
-        // finding 2027-01-01: manual picker start recorded full-frame).
+        // Restore the previously defined frame (spec Phase 2), then
+        // publish frame/quality/watermark defaults to the App Group so
+        // the extension always has current settings, even for manual
+        // picker session starts.
+        loadPersistedFrame()?.let { frame = it }
         engine.setCrop(frame)
+        engine.setQuality(QualityLadder.maxDimensionForIndex(selectedQualityIndex))
+        engine.setWatermark(watermark)
     }
 
     /**
@@ -495,6 +513,7 @@ class RecorderController(
     fun selectQuality(index: Int, optionCount: Int) {
         if (!canChangeQuality || optionCount <= 0) return
         selectedQualityIndex = index.coerceIn(0, optionCount - 1)
+        engine.setQuality(QualityLadder.maxDimensionForIndex(selectedQualityIndex))
     }
 
     fun setMic(enabled: Boolean) { micEnabled = enabled }
@@ -585,26 +604,33 @@ class RecorderController(
         statusMessage = "Saved recording ${formatElapsed(recording.durationSeconds)}"
     }
 
+    private fun publishWatermark() = engine.setWatermark(watermark)
+
     // Watermark (Phase 6 skeleton; editable any time, applied per-frame in extension).
 
     fun setWatermarkEnabled(enabled: Boolean) {
         watermark = watermark.copy(enabled = enabled).sanitized()
+        publishWatermark()
     }
 
     fun setWatermarkText(text: String) {
         watermark = watermark.copy(text = text).sanitized()
+        publishWatermark()
     }
 
     fun setWatermarkAnchor(anchor: WatermarkAnchor) {
         watermark = watermark.copy(anchor = anchor, xPercent = null, yPercent = null).sanitized()
+        publishWatermark()
     }
 
     fun setWatermarkPosition(xPercent: Float, yPercent: Float) {
         watermark = watermark.copy(xPercent = xPercent, yPercent = yPercent).sanitized()
+        publishWatermark()
     }
 
     fun setWatermarkSizeAndOpacity(sizePercent: Float, opacity: Float) {
         watermark = watermark.copy(sizePercent = sizePercent, opacity = opacity).sanitized()
+        publishWatermark()
     }
 
     // Frame editing — no-ops while locked.

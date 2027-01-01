@@ -9,3 +9,6 @@ actual fun registerVoiceCommandBridge(handler: (VoiceCommand) -> Unit) {
 actual fun registerBroadcastStatusBridge(handler: (String) -> Unit) {
     // Intentionally no-op.
 }
+
+/** No App Group persistence on Android yet (frame resets to default). */
+actual fun loadPersistedFrame(): CropFrame? = null

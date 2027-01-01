@@ -10,7 +10,7 @@ class RecordingHelpersTest {
     @Test
     fun ladderCapsAtSourceAndDefaultsToSecond() {
         val options = QualityLadder.optionsFor(1920, 1080)
-        assertEquals(listOf("Native 1920x1080", "1280x720", "852x480"), options.map { it.label })
+        assertEquals(listOf("Native 1920x1080", "1280x720", "854x480", "640x360"), options.map { it.label })
         assertEquals(1, QualityLadder.defaultIndex(options))
     }
 

@@ -288,14 +288,14 @@ Owner supplied a replacement design (Swift/ReplayKit, free signing, session/clip
 | Spec requirement | Current state | Action |
 |---|---|---|
 | Picker only, never auto-tap/simulate touches | Programmatic tap existed (`tapBroadcastPicker`) | **Removed (Phase 1 below)**; user taps round picker + confirms once per session |
-| Session ≠ clips; idle session discards frames; many clips per session | Stop ends the broadcast (`finishBroadcastWithError`); one clip ≈ one session | Phase 3 redesign (interim deviation, known) |
-| Comms ONLY via App Group (UserDefaults + container): commands idle/recording/paused/stopClip, frame, quality, watermark | Darwin notifications + pasteboard crop payload (pasteboard added 2027-01-01 for the crop-delivery bug) | Phase 2–3 migration; session flag moved to App Group in Phase 1 |
-| Extension writes ORIGINAL full-screen clip `original_*.mp4` in App Group container | Extension writes cropped `.mov` segment (extension Documents fallback, Photos save) | Phase 3 redesign |
-| Quality ladder Max/1440/1080/720/480/360 (default 2nd-to-max) on ORIGINAL writer | Ladder UI exists (older values), not wired to broadcast encoder; cropped bitrate raised to built-in class 2027-01-01 | Phase 3 wiring |
-| Crop AFTER stop in main app (AVAssetExportSession + composition, progress gauge, cancel/retry, both files kept) | Crop-before-encode in extension (old Phase 4 design) | Phase 4 redesign |
-| Library pairs, per-file delete (Phase 5); watermark in export (Phase 6) | Skeletons from old phases only | Deferred per spec sequencing |
-| Extension ~50 MB: reuse buffers, no full-frame CIImage copies, drop late frames | Cropped path renders CIImage per frame | Phase 3 original-writer rewrite (passthrough/downscale) |
-| Error logging to App Group file | `status.json` in container (group container once entitled; Documents fallback in unsigned builds) | Extend in Phase 3 |
+| Session ≠ clips; idle session discards frames; many clips per session | **Implemented**: extension polls suite commands; idle discards all samples; stopClip finishes only the clip file, session stays alive until system stop | Done locally 2027-01-01 (owner directed continue-to-end); device gate NOT_RUN |
+| Comms ONLY via App Group (UserDefaults + container): commands idle/recording/paused/stopClip, frame, quality, watermark | **Implemented**: Kotlin iOS engine writes suite (commands+seq, frame doubles, quality cap, watermark); extension polls commands; Swift polls clip status. Darwin/pasteboard broadcast channels removed | Done locally; device gate NOT_RUN |
+| Extension writes ORIGINAL full-screen clip `original_*.mp4` in App Group container | **Implemented**: ClipWriter writes `Clips/original_YYYYMMDD_HHMMSS.mp4` (passthrough native or downscale re-encode), pause PTS-offset, suite status report (name/duration/size) | Done locally; device gate NOT_RUN |
+| Quality ladder Max/1440/1080/720/480/360 (default 2nd-to-max) on ORIGINAL writer | **Implemented**: spec ladder in Kotlin (default index 1 = 1440p/2560), published to suite, applied as long-edge cap in extension (no upscale; built-in-class bitrate by target pixels) | Done locally (host tests updated); device gate NOT_RUN |
+| Crop AFTER stop in main app (AVAssetExportSession + composition, progress gauge, cancel/retry, both files kept) | **Implemented**: `ClipExporter` in main app — composition transform from normalized rect over display size (preferredTransform-aware), even renderSize, audio preserved, 100 ms progress poll, gauge labels, Cancel (deletes partial), Retry, original untouched, queued exports | Done locally; device gate NOT_RUN (orientation transform to verify on device) |
+| Library pairs, per-file delete (Phase 5); watermark in export (Phase 6) | **Implemented**: `ClipLibraryView` pairs with thumbnail/duration/size/date, Play, Share, Save to Photos, Rename pair, delete original/croppped/both independently. Text watermark (anchor/custom %, size, opacity from suite) composited during Phase 4 export only; image-upload watermark deferred (settings path exists, no picker yet) | Done locally; device gate NOT_RUN |
+| Extension ~50 MB: reuse buffers, no full-frame CIImage copies, drop late frames | **Implemented**: native = compressed passthrough (no pixel copies); downscale re-encode renders CIImage transform into pooled buffers (no UIImage), frames dropped when input not ready, pending buffers bounded (~30 frames) | Done locally; device memory NOT_RUN |
+| Error logging to App Group file | **Implemented**: `extension.log` appended in shared container on lifecycle/writer events and errors (plus suite clip status); Documents fallback only when group container unavailable (unsigned builds) | Done locally; device visibility NOT_RUN |
 
 #### New-spec Phase 1 — Skeleton smoke test (implemented locally; device PASS blocked on profile)
 
@@ -305,6 +305,16 @@ Owner supplied a replacement design (Swift/ReplayKit, free signing, session/clip
 - [x] Unsigned stub app-scheme build PASS with new code (CI will re-verify)
 - [ ] **BLOCKED (owner step): provisioning profiles on file lack the application-groups entitlement** — signed local build error: `Provisioning profile "iOS Team Provisioning Profile: …" doesn't include the application-groups entitlement` (both targets). Owner: open `iosApp/iosApp.xcodeproj` in Xcode → both targets → Signing & Capabilities → + App Groups → add `group.com.jogs.screenrecorder` → let Xcode regenerate profiles. (AltStore may also rewrite group IDs consistently when resigning — the device test below proves which.)
 - [ ] PASS gate on real iPad: install (free signing) → picker shows only our app → tap picker + confirm → main app shows session **active** → stop broadcast from system UI → shows **inactive** — NOT_RUN until profile step + reinstall
+
+#### New-spec Phases 2–6 (implemented locally 2027-01-01 per owner "continue up to the end"; ALL device gates NOT_RUN)
+
+- [x] Phase 2: frame persisted to suite on every edit/lock (Kotlin engine writes `frame.*` doubles), restored at controller init (`loadPersistedFrame`, iOS actual reads suite; Android null), main app shows on-device pixel size (`Frame: W×H px` from native bounds×scale). Frame edits remain locked-out while recording via existing lock matrix.
+- [x] Phase 3: session/clips separation (above) — record/pause/resume/stopClip via suite commands, original writer + quality cap, mic handled as separate (discarded) type, pause PTS offset for A/V.
+- [x] Phase 4: crop-at-export in main app with progress gauge/cancel/retry (above); both files kept in `Clips/`.
+- [x] Phase 5: library pairs UI with all actions (above).
+- [x] Phase 6: text watermark in export composition from suite settings (above). Image-upload watermark NOT implemented (no picker/storage yet) — recorded deviation.
+- [x] Local verification: `:shared:testAndroidHostTest --offline` PASS (68 tests, ladder expectations updated), `BroadcastUploadExtension` iphoneos build PASS, stub `iosApp` scheme build PASS (ClipExporter/ClipLibrary auto-included via synchronized groups). `iosMain` Kotlin compile is CI-only proof.
+- [ ] Per-phase device PASS gates (profile regeneration with App Group, then: session active/inactive → frame restore after kill → two clips with pause, no gap → gauge 0→100% cropped-only output + cancel safety → library actions → watermark position) — all NOT_RUN until signed install on iPad. Known risks: AltStore group-ID rewrite vs Xcode profiles; pasteboard-era code removed so no clipboard side effects remain; export transform orientation; extension poll latency (≤250 ms).
 
 ## 5. Known testing limits
 

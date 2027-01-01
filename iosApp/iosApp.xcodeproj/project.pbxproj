@@ -7,20 +7,27 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		003D237F0E424485BCD4B4BE /* RecordingLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8F1EF611CC1645F98FAEA764 /* RecordingLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		155B630C181B44DC9B04A470 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DF6DDCA1D2444D388ED0D05D /* SwiftUI.framework */; };
+		3E3A6E16348B43FAA0BF03FE /* LiveActivityExtension/RecordingLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC39658AA0147DE96D11187 /* LiveActivityExtension/RecordingLiveActivity.swift */; };
 		ACB00BC030E39AA900DC3C10 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6030E3697700DC3C10 /* ReplayKit.framework */; };
 		ACB00BCA30E39AAA00DC3C10 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6030E3697700DC3C10 /* ReplayKit.framework */; };
 		ACB00BCB30E39AAA00DC3C10 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACB00B6C30E3697700DC3C10 /* UIKit.framework */; };
 		ACB00BD230E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ACB00BC930E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		ACB00BD530E39AAA00DC3C10 /* BroadcastUploadExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ACB00BBF30E39AA900DC3C10 /* BroadcastUploadExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		003D237F0E424485BCD4B4BE /* RecordingLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8F1EF611CC1645F98FAEA764 /* RecordingLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B005669D77114D94BC0129AD /* ../SharedActivityKit/RecordingActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21EBED95E3254B18B8AD4DBA /* ../SharedActivityKit/RecordingActivityAttributes.swift */; };
 		C1EB3959A5C44C4DA065AC8C /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B3F80485695544469809331C /* WidgetKit.framework */; };
-		155B630C181B44DC9B04A470 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DF6DDCA1D2444D388ED0D05D /* SwiftUI.framework */; };
-		3E3A6E16348B43FAA0BF03FE /* RecordingLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC39658AA0147DE96D11187 /* RecordingLiveActivity.swift */; };
-		F542DF66E1AE49C6AD96E316 /* RecordingActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21EBED95E3254B18B8AD4DBA /* RecordingActivityAttributes.swift */; };
-		B005669D77114D94BC0129AD /* RecordingActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21EBED95E3254B18B8AD4DBA /* RecordingActivityAttributes.swift */; };
+		F542DF66E1AE49C6AD96E316 /* ../SharedActivityKit/RecordingActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21EBED95E3254B18B8AD4DBA /* ../SharedActivityKit/RecordingActivityAttributes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		55BB78D4B73843C396863BAB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 71966FD9A277934BC27DDBB6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 92A879F6CCF841EDB8284982;
+			remoteInfo = RecordingLiveActivity;
+		};
 		ACB00BD030E39AAA00DC3C10 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 71966FD9A277934BC27DDBB6 /* Project object */;
@@ -34,13 +41,6 @@
 			proxyType = 1;
 			remoteGlobalIDString = ACB00BBE30E39AA900DC3C10;
 			remoteInfo = BroadcastUploadExtension;
-		};
-		55BB78D4B73843C396863BAB /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 71966FD9A277934BC27DDBB6 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 92A879F6CCF841EDB8284982;
-			remoteInfo = RecordingLiveActivity;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -61,16 +61,16 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		21EBED95E3254B18B8AD4DBA /* ../SharedActivityKit/RecordingActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../SharedActivityKit/RecordingActivityAttributes.swift; sourceTree = "<group>"; };
+		8F1EF611CC1645F98FAEA764 /* RecordingLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RecordingLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		ACB00B6030E3697700DC3C10 /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
 		ACB00B6C30E3697700DC3C10 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		ACB00BBF30E39AA900DC3C10 /* BroadcastUploadExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BroadcastUploadExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		ACB00BC930E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BroadcastUploadExtensionSetupUI.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10AA3B34E6FD5B687A4A82F /* ScreenRecorder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScreenRecorder.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		8F1EF611CC1645F98FAEA764 /* RecordingLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RecordingLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3F80485695544469809331C /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		DEC39658AA0147DE96D11187 /* LiveActivityExtension/RecordingLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityExtension/RecordingLiveActivity.swift; sourceTree = "<group>"; };
 		DF6DDCA1D2444D388ED0D05D /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
-		DEC39658AA0147DE96D11187 /* RecordingLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityExtension/RecordingLiveActivity.swift; sourceTree = "<group>"; };
-		21EBED95E3254B18B8AD4DBA /* RecordingActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../SharedActivityKit/RecordingActivityAttributes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -196,6 +196,15 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		ACD671F730E73B6D009EA305 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				B3F80485695544469809331C /* WidgetKit.framework */,
+				DF6DDCA1D2444D388ED0D05D /* SwiftUI.framework */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		D924539C4FBF61BFC4CE5AE2 = {
 			isa = PBXGroup;
 			children = (
@@ -207,14 +216,34 @@
 				ACB00BCC30E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */,
 				ACB00B5F30E3697700DC3C10 /* Frameworks */,
 				61B6D12B2139E902FFB579CA /* Products */,
-				DEC39658AA0147DE96D11187 /* RecordingLiveActivity.swift */,
-				21EBED95E3254B18B8AD4DBA /* RecordingActivityAttributes.swift */,
+				DEC39658AA0147DE96D11187 /* LiveActivityExtension/RecordingLiveActivity.swift */,
+				21EBED95E3254B18B8AD4DBA /* ../SharedActivityKit/RecordingActivityAttributes.swift */,
+				ACD671F730E73B6D009EA305 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		92A879F6CCF841EDB8284982 /* RecordingLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 41A6F6BBF355462793AA2D78 /* Build configuration list for PBXNativeTarget "RecordingLiveActivity" */;
+			buildPhases = (
+				931F077B2EBB4C97A0F77DF6 /* Sources */,
+				EB7489AA2563446FA35BB681 /* Frameworks */,
+				3DF5239C148E4FF8A2C252AD /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RecordingLiveActivity;
+			packageProductDependencies = (
+			);
+			productName = RecordingLiveActivity;
+			productReference = 8F1EF611CC1645F98FAEA764 /* RecordingLiveActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		ACB00BBE30E39AA900DC3C10 /* BroadcastUploadExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = ACB00BDA30E39AAA00DC3C10 /* Build configuration list for PBXNativeTarget "BroadcastUploadExtension" */;
@@ -286,27 +315,6 @@
 			productReference = B10AA3B34E6FD5B687A4A82F /* ScreenRecorder.app */;
 			productType = "com.apple.product-type.application";
 		};
-		92A879F6CCF841EDB8284982 /* RecordingLiveActivity */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 41A6F6BBF355462793AA2D78 /* Build configuration list for PBXNativeTarget "RecordingLiveActivity" */;
-			buildPhases = (
-				931F077B2EBB4C97A0F77DF6 /* Sources */,
-				EB7489AA2563446FA35BB681 /* Frameworks */,
-				3DF5239C148E4FF8A2C252AD /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-			);
-			name = RecordingLiveActivity;
-			packageProductDependencies = (
-			);
-			productName = RecordingLiveActivity;
-			productReference = 8F1EF611CC1645F98FAEA764 /* RecordingLiveActivity.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -317,13 +325,13 @@
 				LastSwiftUpdateCheck = 1640;
 				LastUpgradeCheck = 1640;
 				TargetAttributes = {
+					92A879F6CCF841EDB8284982 = {
+						CreatedOnToolsVersion = 16.4;
+					};
 					ACB00BBE30E39AA900DC3C10 = {
 						CreatedOnToolsVersion = 16.4;
 					};
 					ACB00BC830E39AAA00DC3C10 = {
-						CreatedOnToolsVersion = 16.4;
-					};
-					92A879F6CCF841EDB8284982 = {
 						CreatedOnToolsVersion = 16.4;
 					};
 					FFD19EE07E3498932829F5EC = {
@@ -354,6 +362,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		3DF5239C148E4FF8A2C252AD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A19463A0FB431034205639F6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -369,13 +384,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		ACB00BC730E39AAA00DC3C10 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		3DF5239C148E4FF8A2C252AD /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -407,6 +415,15 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		931F077B2EBB4C97A0F77DF6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3E3A6E16348B43FAA0BF03FE /* LiveActivityExtension/RecordingLiveActivity.swift in Sources */,
+				F542DF66E1AE49C6AD96E316 /* ../SharedActivityKit/RecordingActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		ACB00BBB30E39AA900DC3C10 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -425,22 +442,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B005669D77114D94BC0129AD /* RecordingActivityAttributes.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		931F077B2EBB4C97A0F77DF6 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				3E3A6E16348B43FAA0BF03FE /* RecordingLiveActivity.swift in Sources */,
-				F542DF66E1AE49C6AD96E316 /* RecordingActivityAttributes.swift in Sources */,
+				B005669D77114D94BC0129AD /* ../SharedActivityKit/RecordingActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		7020789EE986483497606582 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 92A879F6CCF841EDB8284982 /* RecordingLiveActivity */;
+			targetProxy = 55BB78D4B73843C396863BAB /* PBXContainerItemProxy */;
+		};
 		ACB00BD130E39AAA00DC3C10 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = ACB00BC830E39AAA00DC3C10 /* BroadcastUploadExtensionSetupUI */;
@@ -451,11 +464,6 @@
 			target = ACB00BBE30E39AA900DC3C10 /* BroadcastUploadExtension */;
 			targetProxy = ACB00BD330E39AAA00DC3C10 /* PBXContainerItemProxy */;
 		};
-		7020789EE986483497606582 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 92A879F6CCF841EDB8284982 /* RecordingLiveActivity */;
-			targetProxy = 55BB78D4B73843C396863BAB /* PBXContainerItemProxy */;
-		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -464,8 +472,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = 3X7Y747STH;
@@ -547,13 +555,41 @@
 			};
 			name = Release;
 		};
+		477FE6EBAFAA4232A84CDB18 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3X7Y747STH;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LiveActivityExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = RecordingLiveActivity;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.LiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		A17C43FB02EAA46FD3E775EA /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = 3X7Y747STH;
@@ -635,8 +671,8 @@
 		ACB00BDB30E39AAA00DC3C10 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = BroadcastUploadExtension/BroadcastUploadExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -663,8 +699,8 @@
 		ACB00BDC30E39AAA00DC3C10 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = BroadcastUploadExtension/BroadcastUploadExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -680,6 +716,34 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.BroadcastUploadExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B64E8EF1C61F4B02B7ADB54E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3X7Y747STH;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LiveActivityExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = RecordingLiveActivity;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.LiveActivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -754,65 +818,18 @@
 			};
 			name = Debug;
 		};
-		477FE6EBAFAA4232A84CDB18 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 3X7Y747STH;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = LiveActivityExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = RecordingLiveActivity;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.LiveActivity;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		B64E8EF1C61F4B02B7ADB54E /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 3X7Y747STH;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = LiveActivityExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = RecordingLiveActivity;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jogs.screenrecorder.ScreenRecorder.LiveActivity;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		41A6F6BBF355462793AA2D78 /* Build configuration list for PBXNativeTarget "RecordingLiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				477FE6EBAFAA4232A84CDB18 /* Debug */,
+				B64E8EF1C61F4B02B7ADB54E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		5E2D306EA86820D578B23AE9 /* Build configuration list for PBXProject "iosApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -845,15 +862,6 @@
 			buildConfigurations = (
 				19508E16D660BE9DE77377FF /* Debug */,
 				A17C43FB02EAA46FD3E775EA /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		41A6F6BBF355462793AA2D78 /* Build configuration list for PBXNativeTarget "RecordingLiveActivity" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				477FE6EBAFAA4232A84CDB18 /* Debug */,
-				B64E8EF1C61F4B02B7ADB54E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

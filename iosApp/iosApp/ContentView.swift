@@ -51,72 +51,6 @@ struct BroadcastPickerView: UIViewRepresentable {
 // UI exactly once per broadcast session; recording clips inside the
 // session are driven by our own buttons/voice (Phase 3).
 
-/// App -> extension command channel (Phase 3): Darwin notifications.
-/// The extension drops samples while paused and shifts timestamps on
-/// resume, so pause is excluded from the output with no gap. Broadcast
-/// start remains the system picker's job (no silent auto-start); Stop
-/// ends the broadcast from inside the extension, which then saves the
-/// finished segment to Photos.
-enum BroadcastCommands {
-    static let pause = "com.jogs.screenrecorder.broadcast.pause"
-    static let resume = "com.jogs.screenrecorder.broadcast.resume"
-    static let stop = "com.jogs.screenrecorder.broadcast.stop"
-    /// Fixed signal: "re-read the crop payload from the pasteboard".
-    /// Darwin notifications carry no payload and wildcard/parameterized
-    /// names are not delivered cross-process (owner device finding:
-    /// crop.custom.* never reached the extension, so recordings stayed
-    /// full-frame). The crop JSON rides the shared pasteboard instead.
-    static let cropUpdated = "com.jogs.screenrecorder.broadcast.crop.updated"
-    static let cropPasteboardType = "com.jogs.screenrecorder.crop"
-    static let cropFull = "com.jogs.screenrecorder.broadcast.crop.full"
-    static let cropHalf = "com.jogs.screenrecorder.broadcast.crop.half"
-    static let cutPreview = "com.jogs.screenrecorder.broadcast.cut.preview"
-    static let cutPreviewStart = "com.jogs.screenrecorder.broadcast.cut.previewStart"
-    static let cutConfirm = "com.jogs.screenrecorder.broadcast.cut.confirm"
-    static let watermarkOff = "com.jogs.screenrecorder.broadcast.watermark.off"
-    static let watermarkText = "com.jogs.screenrecorder.broadcast.watermark.text"
-
-    static func post(_ name: String) {
-        CFNotificationCenterPostNotification(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName(name as CFString),
-            nil,
-            nil,
-            true
-        )
-    }
-}
-
-struct BroadcastCommandBar: View {
-    @State private var lastCommand = "no command yet"
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Button("Pause") { send(BroadcastCommands.pause, "pause") }
-            Button("Resume") { send(BroadcastCommands.resume, "resume") }
-            Button("Stop") { send(BroadcastCommands.stop, "stop") }
-            Button("Crop Full") { send(BroadcastCommands.cropFull, "crop full") }
-            Button("Crop Half") { send(BroadcastCommands.cropHalf, "crop half") }
-            Button("Cut Preview") { send(BroadcastCommands.cutPreview, "cut preview") }
-            Button("Cut Start") { send(BroadcastCommands.cutPreviewStart, "cut start preview") }
-            Button("Cut Confirm") { send(BroadcastCommands.cutConfirm, "cut confirm") }
-            Button("WM Off") { send(BroadcastCommands.watermarkOff, "watermark off") }
-            Button("WM Text") { send(BroadcastCommands.watermarkText, "watermark text") }
-            Text(lastCommand)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
-    }
-
-    private func send(_ name: String, _ label: String) {
-        BroadcastCommands.post(name)
-        lastCommand = "sent: \(label)"
-    }
-}
-
 struct InAppContentHost: UIViewRepresentable {
     let recorder: InAppRecorder
 
@@ -134,6 +68,8 @@ struct ContentView: View {
     @StateObject private var screenRecorder = ScreenCaptureRecorder()
     @StateObject private var voiceListener = VoiceCommandListener()
     @StateObject private var previewStore = SegmentPreviewStore()
+    @StateObject private var clipExporter = ClipExporter()
+    @State private var showLibrary = false
     @State private var showPreview = false
     @State private var showInAppContent = false
     @State private var showVoiceSettings = false
@@ -161,9 +97,6 @@ struct ContentView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
 
-                BroadcastCommandBar()
-                    .padding(.horizontal, 16)
-
                 HStack(spacing: 8) {
                     Button("● Rec") {
                         NotificationCenter.default.post(
@@ -181,6 +114,9 @@ struct ContentView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(screenRecorder.broadcastSessionText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(screenRecorder.framePixelText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -201,6 +137,7 @@ struct ContentView: View {
                 .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
+                    Button("Library") { showLibrary = true }
                     Button("Preview End") { showPreview = true; previewStore.load(beginning: false) }
                     Button("Preview Start") { showPreview = true; previewStore.load(beginning: true) }
                     if showPreview {
@@ -235,9 +172,39 @@ struct ContentView: View {
                     .padding(.horizontal, 16)
                 }
 
+                if clipExporter.showGauge {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(clipExporter.label)
+                            .font(.caption)
+                        ProgressView(value: clipExporter.progress)
+                        Text("\(clipExporter.originalName) → \(clipExporter.croppedName)")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        HStack(spacing: 8) {
+                            if clipExporter.isExporting {
+                                Button("Cancel export") { clipExporter.cancelExport() }
+                            }
+                            if clipExporter.failedMessage != nil {
+                                Button("Retry") { clipExporter.retryExport() }
+                            }
+                            Button("Dismiss") { clipExporter.dismissGauge() }
+                            Spacer()
+                        }
+                        .font(.caption)
+                    }
+                    .padding(.horizontal, 16)
+                }
+
                 Spacer()
             }
+            .sheet(isPresented: $showLibrary) {
+                ClipLibraryView()
+            }
             .onAppear {
+                screenRecorder.onClipFinished = { [clipExporter] fileName in
+                    clipExporter.export(originalFileName: fileName)
+                }
                 voiceListener.onCommand = { command in
                     // Route through the shared controller (timer/UI state stays
                     // in sync); it drives the selected source via notifications.

@@ -2,6 +2,7 @@ package com.jogs.screenrecorder
 
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSUserDefaults
 
 private var retainedVoiceHandler: ((VoiceCommand) -> Unit)? = null
 private var retainedBroadcastStatusHandler: ((String) -> Unit)? = null
@@ -63,4 +64,18 @@ actual fun registerBroadcastStatusBridge(handler: (String) -> Unit) {
             }
         }
     )
+}
+
+/** Restores the defined frame saved in the shared App Group suite. */
+actual fun loadPersistedFrame(): CropFrame? {
+    val defaults = NSUserDefaults(suiteName = IosNotificationRecorderEngine.GROUP_ID)
+        ?: return null
+    if (defaults.objectForKey("frame.x") == null) return null
+    val x = defaults.doubleForKey("frame.x").toFloat()
+    val y = defaults.doubleForKey("frame.y").toFloat()
+    val w = defaults.doubleForKey("frame.width").toFloat()
+    val h = defaults.doubleForKey("frame.height").toFloat()
+    if (x !in 0f..1f || y !in 0f..1f || w !in 0.01f..1f || h !in 0.01f..1f) return null
+    if (x + w > 1.01f || y + h > 1.01f) return null
+    return CropFrame(x = x, y = y, width = w, height = h)
 }
