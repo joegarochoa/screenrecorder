@@ -185,6 +185,11 @@ class RecorderController(
     init {
         registerVoiceCommandBridge { command -> onVoiceCommand(command) }
         registerBroadcastStatusBridge { event -> handleBroadcastStatus(event) }
+        // Publish the default frame immediately so the broadcast
+        // extension always has a crop to apply, even when the picker
+        // is started manually without pressing Start (owner device
+        // finding 2027-01-01: manual picker start recorded full-frame).
+        engine.setCrop(frame)
     }
 
     /**

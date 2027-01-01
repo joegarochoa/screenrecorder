@@ -22,7 +22,11 @@ import platform.Foundation.NSNotificationCenter
  */
 class IosNotificationRecorderEngine : RecorderEngine {
 
-    private var activeSource: RecordingSource? = null
+    // Defaults to BROADCAST: a broadcast started manually from the
+    // picker (without Start) must still receive Pause/Resume/Stop
+    // relays (owner device finding 2027-01-01: Stop only stopped the
+    // timer while recording continued).
+    private var activeSource: RecordingSource = RecordingSource.BROADCAST
     private var lastCropName: String? = null
 
     private fun post(name: String) {
@@ -57,7 +61,6 @@ class IosNotificationRecorderEngine : RecorderEngine {
                 post("com.jogs.screenrecorder.screencapture.pause")
             RecordingSource.IN_APP ->
                 post("com.jogs.screenrecorder.inapp.pause")
-            null -> Unit
         }
     }
 
@@ -69,7 +72,6 @@ class IosNotificationRecorderEngine : RecorderEngine {
                 post("com.jogs.screenrecorder.screencapture.start")
             RecordingSource.IN_APP ->
                 post("com.jogs.screenrecorder.inapp.resume")
-            null -> Unit
         }
     }
 
@@ -81,9 +83,7 @@ class IosNotificationRecorderEngine : RecorderEngine {
                 post("com.jogs.screenrecorder.screencapture.stop")
             RecordingSource.IN_APP ->
                 post("com.jogs.screenrecorder.inapp.stop")
-            null -> Unit
         }
-        activeSource = null
     }
 
     companion object {

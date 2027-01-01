@@ -41,12 +41,18 @@ enum BroadcastCommandName {
     /// Darwin notifications carry no payload, so the values ride in the
     /// name; the handler also registers a wildcard observer for these.
     static let cropCustomPrefix = "com.jogs.screenrecorder.broadcast.crop.custom."
+    /// Fixed signal: "re-read the crop payload from the pasteboard".
+    /// (Parameterized Darwin names are not delivered cross-process —
+    /// owner device finding: recordings stayed full-frame. The app
+    /// writes crop JSON to the shared pasteboard instead.)
+    static let cropUpdated = "com.jogs.screenrecorder.broadcast.crop.updated"
+    static let cropPasteboardType = "com.jogs.screenrecorder.crop"
     /// Extension -> app lifecycle echoes (Darwin, same center).
     static let statusStarted = "com.jogs.screenrecorder.broadcast.status.started"
     static let statusPaused = "com.jogs.screenrecorder.broadcast.status.paused"
     static let statusResumed = "com.jogs.screenrecorder.broadcast.status.resumed"
     static let statusFinished = "com.jogs.screenrecorder.broadcast.status.finished"
-    static let all: [String] = [pause, resume, stop, cropFull, cropHalf, cutPreview, cutPreviewStart, cutConfirm, watermarkOff, watermarkText]
+    static let all: [String] = [pause, resume, stop, cropUpdated, cropFull, cropHalf, cutPreview, cutPreviewStart, cutConfirm, watermarkOff, watermarkText]
 }
 
 /// Normalized crop rectangle (0..1, origin top-left) — same model as the
@@ -206,6 +212,26 @@ final class SegmentWriter {
             self.cropRect = rect
             self.finishCurrentSegment() // next sample starts encoded at the new size
             self.writeStatus(event: "cropChanged")
+        }
+    }
+
+    /// Read the defined frame the app published to the shared
+    /// pasteboard (JSON thousandths) and apply it. Called at broadcast
+    /// start (covers manual picker starts) and on crop.updated signals.
+    /// Serialized on the writer queue: enqueued after startNewBroadcast
+    /// and before any sample processing, so the first segment is
+    /// already cropped.
+    func applyCropFromPasteboard() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            guard let raw = UIPasteboard.general.value(forPasteboardType: BroadcastCommandName.cropPasteboardType) as? String,
+                  let data = raw.data(using: .utf8),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Int],
+                  let x = obj["x"], let y = obj["y"], let w = obj["width"], let h = obj["height"] else {
+                NSLog("SegmentWriter: no crop payload on pasteboard yet")
+                return
+            }
+            self.setCropCustom(x: x, y: y, width: w, height: h)
         }
     }
 
@@ -681,6 +707,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         isFinishingBroadcast = false
         registerForCommands()
         segmentWriter.startNewBroadcast()
+        segmentWriter.applyCropFromPasteboard()
     }
 
     override func broadcastPaused() {
@@ -728,6 +755,8 @@ class SampleHandler: RPBroadcastSampleHandler {
             return
         }
         switch command {
+        case BroadcastCommandName.cropUpdated:
+            segmentWriter.applyCropFromPasteboard()
         case BroadcastCommandName.pause:
             segmentWriter.pause()
         case BroadcastCommandName.resume:
@@ -743,13 +772,16 @@ class SampleHandler: RPBroadcastSampleHandler {
             guard !isFinishingBroadcast else { return }
             isFinishingBroadcast = true
             segmentWriter.finishBroadcast()
-            finishBroadcastWithError(
-                NSError(
-                    domain: RPRecordingErrorDomain,
-                    code: 0, // RPRecordingErrorCodeSuccessful
-                    userInfo: [NSLocalizedDescriptionKey: "Broadcast stopped"]
-                )
+            let stopError = NSError(
+                domain: RPRecordingErrorDomain,
+                code: 0, // RPRecordingErrorCodeSuccessful
+                userInfo: [NSLocalizedDescriptionKey: "Broadcast stopped"]
             )
+            // Darwin callbacks may arrive off-main; ReplayKit expects
+            // handler calls on the main runloop.
+            DispatchQueue.main.async { [weak self] in
+                self?.finishBroadcastWithError(stopError)
+            }
         case BroadcastCommandName.cropFull:
             segmentWriter.setCrop(.full)
         case BroadcastCommandName.cropHalf:

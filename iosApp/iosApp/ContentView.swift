@@ -79,6 +79,13 @@ enum BroadcastCommands {
     static let pause = "com.jogs.screenrecorder.broadcast.pause"
     static let resume = "com.jogs.screenrecorder.broadcast.resume"
     static let stop = "com.jogs.screenrecorder.broadcast.stop"
+    /// Fixed signal: "re-read the crop payload from the pasteboard".
+    /// Darwin notifications carry no payload and wildcard/parameterized
+    /// names are not delivered cross-process (owner device finding:
+    /// crop.custom.* never reached the extension, so recordings stayed
+    /// full-frame). The crop JSON rides the shared pasteboard instead.
+    static let cropUpdated = "com.jogs.screenrecorder.broadcast.crop.updated"
+    static let cropPasteboardType = "com.jogs.screenrecorder.crop"
     static let cropFull = "com.jogs.screenrecorder.broadcast.crop.full"
     static let cropHalf = "com.jogs.screenrecorder.broadcast.crop.half"
     static let cutPreview = "com.jogs.screenrecorder.broadcast.cut.preview"

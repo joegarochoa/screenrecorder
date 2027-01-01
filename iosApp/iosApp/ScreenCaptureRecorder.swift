@@ -75,15 +75,15 @@ final class ScreenCaptureRecorder: ObservableObject {
             observers.append(token)
         }
         // Defined-frame crop published by the shared controller:
-        // remember it, and forward it live while a broadcast is active.
+        // remember it and publish it for the extension (pasteboard
+        // payload + fixed Darwin signal — parameterized Darwin names
+        // are not delivered cross-process).
         let cropToken = center.addObserver(forName: nil, object: nil, queue: .main) { [weak self] note in
             guard let self else { return }
             let name = note.name.rawValue
             guard name.hasPrefix("com.jogs.screenrecorder.crop.custom.") else { return }
             self.pendingBroadcastCropName = name
-            if self.broadcastActive {
-                BroadcastCommands.post(name)
-            }
+            self.publishCropToExtension(name)
         }
         observers.append(cropToken)
         registerBroadcastStatusObserver()
@@ -100,6 +100,22 @@ final class ScreenCaptureRecorder: ObservableObject {
     }
 
     // MARK: - Broadcast <-> extension bridge
+
+    /// Writes the defined frame (thousandths from the local crop
+    /// notification name) as JSON to the shared pasteboard and signals
+    /// the extension to re-read it. The extension reads the same
+    /// payload at broadcast start, so manual picker starts are covered.
+    private func publishCropToExtension(_ cropNotificationName: String) {
+        let prefix = "com.jogs.screenrecorder.crop.custom."
+        let values = cropNotificationName.dropFirst(prefix.count)
+            .split(separator: ".", omittingEmptySubsequences: false)
+        guard values.count == 4,
+              let x = Int(values[0]), let y = Int(values[1]),
+              let w = Int(values[2]), let h = Int(values[3]) else { return }
+        let json = "{\"x\":\(x),\"y\":\(y),\"width\":\(w),\"height\":\(h)}"
+        UIPasteboard.general.setValue(json, forPasteboardType: BroadcastCommands.cropPasteboardType)
+        BroadcastCommands.post(BroadcastCommands.cropUpdated)
+    }
 
     private func broadcastDidPause() {
         BroadcastCommands.post(BroadcastCommands.pause)
@@ -163,7 +179,7 @@ final class ScreenCaptureRecorder: ObservableObject {
                 if self.liveRunStart == nil { self.liveRunStart = Date() }
                 self.startOrUpdateLiveActivity(phase: "Recording")
                 if let crop = self.pendingBroadcastCropName {
-                    BroadcastCommands.post(crop)
+                    self.publishCropToExtension(crop)
                 }
                 self.status = "Broadcast recording — whole screen + speaker audio, cropped to frame"
             case "paused":
