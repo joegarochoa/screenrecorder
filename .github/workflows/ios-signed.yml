@@ -79,7 +79,9 @@ jobs:
           security set-key-partition-list -S apple-too:*,apple: -s -k "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
           echo "Available codesigning identities:"
-          security find-identity -v -p codesigning "$KEYCHAIN_PATH" || true
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH" | tee "$RUNNER_TEMP/identities.txt" || true
+          echo "PKCS12 bag types (key presence):"
+          openssl pkcs12 -in "$RUNNER_TEMP/cert.p12" -info -nodes -passin env:CERT_PASSWORD 2>/dev/null | grep -E "Bag|KEY|CERTIFICATE" | head -20 | tee "$RUNNER_TEMP/p12bags.txt" || true
           rm -f "$RUNNER_TEMP/cert.p12"
 
       - name: Install provisioning profiles
@@ -154,6 +156,10 @@ jobs:
             echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo '```text'
             grep -E "error:|Provisioning|application-groups|CodeSign|BUILD FAILED" "$RUNNER_TEMP/xcodebuild-signed.log" 2>/dev/null | head -120 || true
+            echo '--- codesigning identities ---'
+            cat "$RUNNER_TEMP/identities.txt" 2>/dev/null || true
+            echo '--- p12 bag types ---'
+            cat "$RUNNER_TEMP/p12bags.txt" 2>/dev/null || true
             echo '```'
           } > "$RUNNER_TEMP/diagnostic.md"
           gh issue create --repo "${{ github.repository }}" --title "Signed CI diagnostics run ${{ github.run_id }}" --body-file "$RUNNER_TEMP/diagnostic.md" || cat "$RUNNER_TEMP/diagnostic.md"
