@@ -67,16 +67,9 @@ struct ContentView: View {
     @StateObject private var inAppRecorder = InAppRecorder()
     @StateObject private var screenRecorder = ScreenCaptureRecorder()
     @StateObject private var voiceListener = VoiceCommandListener()
-    @StateObject private var previewStore = SegmentPreviewStore()
     @StateObject private var clipExporter = ClipExporter()
     @State private var showLibrary = false
-    @State private var showPreview = false
     @State private var showInAppContent = false
-    @State private var showVoiceSettings = false
-    @AppStorage("voice.start") private var voiceStart = "start recording"
-    @AppStorage("voice.stop") private var voiceStop = "stop recording"
-    @AppStorage("voice.pause") private var voicePause = "pause recording"
-    @AppStorage("voice.resume") private var voiceResume = "resume recording"
 
     var body: some View {
         ZStack {
@@ -97,22 +90,16 @@ struct ContentView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
 
+                // Minimal Swift overlay (owner spec): session picker +
+                // Library button only. All recording controls, voice
+                // enable/phrases and other settings live in the Compose
+                // UI / Helpers toggle as real Buttons. The two captions
+                // are spec-required status displays (session, frame px),
+                // not clickable elements.
                 HStack(spacing: 8) {
-                    Button("● Rec") {
-                        NotificationCenter.default.post(
-                            name: NSNotification.Name("com.jogs.screenrecorder.command.start"), object: nil)
-                    }
-                    Button("❚❚ Pause") {
-                        NotificationCenter.default.post(
-                            name: NSNotification.Name("com.jogs.screenrecorder.command.pause"), object: nil)
-                    }
-                    Button("■ Stop") {
-                        NotificationCenter.default.post(
-                            name: NSNotification.Name("com.jogs.screenrecorder.command.stop"), object: nil)
-                    }
-                    Text(screenRecorder.status)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    BroadcastPickerView()
+                        .frame(width: 44, height: 44)
+                    Button("Library") { showLibrary = true }
                     Text(screenRecorder.broadcastSessionText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -122,55 +109,6 @@ struct ContentView: View {
                     Spacer()
                 }
                 .padding(.horizontal, 16)
-
-                HStack(spacing: 8) {
-                    Button("InApp Rec") { showInAppContent = true; inAppRecorder.start() }
-                    Button("InApp Stop") { inAppRecorder.stop() }
-                    Button(showInAppContent ? "Hide Content" : "Show Content") { showInAppContent.toggle() }
-                    Text(inAppRecorder.status)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    BroadcastPickerView()
-                        .frame(width: 44, height: 44)
-                }
-                .padding(.horizontal, 16)
-
-                HStack(spacing: 8) {
-                    Button("Library") { showLibrary = true }
-                    Button("Preview End") { showPreview = true; previewStore.load(beginning: false) }
-                    Button("Preview Start") { showPreview = true; previewStore.load(beginning: true) }
-                    if showPreview {
-                        Button("Hide") { showPreview = false }
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 16)
-
-                if showPreview {
-                    CutPreviewStripView(store: previewStore)
-                }
-
-                HStack(spacing: 8) {
-                    Button(voiceListener.isListening ? "🎙 Stop Listen" : "🎙 Listen") { voiceListener.toggle() }
-                    Button("Voice Words") { showVoiceSettings.toggle() }
-                    Text(voiceListener.status)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
-                .padding(.horizontal, 16)
-
-                if showVoiceSettings {
-                    VStack(spacing: 4) {
-                        TextField("Start phrase", text: $voiceStart).textFieldStyle(.roundedBorder)
-                        TextField("Stop phrase", text: $voiceStop).textFieldStyle(.roundedBorder)
-                        TextField("Pause phrase", text: $voicePause).textFieldStyle(.roundedBorder)
-                        TextField("Resume phrase", text: $voiceResume).textFieldStyle(.roundedBorder)
-                    }
-                    .font(.caption)
-                    .padding(.horizontal, 16)
-                }
 
                 if clipExporter.showGauge {
                     VStack(alignment: .leading, spacing: 4) {

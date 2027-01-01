@@ -255,6 +255,55 @@ fun RecorderScreen(controller: RecorderController) {
                     Text("Source: ${controller.recordingSource.label}", fontSize = 12.sp)
                 }
             }
+            Spacer(modifier = Modifier.size(8.dp))
+            // Voice commands live in Helpers (owner spec): enable toggle
+            // is a real Button; phrases are text fields. Routing is
+            // unchanged — the Swift mic listener still owns recognition
+            // and forwards commands into the shared controller.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = { controller.toggleVoiceListening() },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(if (controller.voiceListenActive) "Stop Listen" else "Listen", fontSize = 12.sp)
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(controller.voiceStatus, fontSize = 12.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextField(
+                    value = controller.voiceSettings.startPhrase,
+                    onValueChange = { controller.setVoicePhrase(VoiceCommand.START, it) },
+                    modifier = Modifier.width(160.dp),
+                    singleLine = true,
+                    label = { Text("Start phrase", fontSize = 10.sp) },
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                TextField(
+                    value = controller.voiceSettings.stopPhrase,
+                    onValueChange = { controller.setVoicePhrase(VoiceCommand.STOP, it) },
+                    modifier = Modifier.width(160.dp),
+                    singleLine = true,
+                    label = { Text("Stop phrase", fontSize = 10.sp) },
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextField(
+                    value = controller.voiceSettings.pausePhrase,
+                    onValueChange = { controller.setVoicePhrase(VoiceCommand.PAUSE, it) },
+                    modifier = Modifier.width(160.dp),
+                    singleLine = true,
+                    label = { Text("Pause phrase", fontSize = 10.sp) },
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                TextField(
+                    value = controller.voiceSettings.resumePhrase,
+                    onValueChange = { controller.setVoicePhrase(VoiceCommand.RESUME, it) },
+                    modifier = Modifier.width(160.dp),
+                    singleLine = true,
+                    label = { Text("Resume phrase", fontSize = 10.sp) },
+                )
+            }
             }
             if (controller.touchIndicatorEnabled && controller.phase == RecorderPhase.RECORDING) {
                 Box(

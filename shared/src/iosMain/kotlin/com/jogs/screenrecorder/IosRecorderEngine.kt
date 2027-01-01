@@ -97,6 +97,18 @@ class IosNotificationRecorderEngine : RecorderEngine {
         }
     }
 
+    override fun toggleVoiceListening() {
+        post("com.jogs.screenrecorder.voice.toggle")
+    }
+
+    override fun setVoicePhrases(settings: VoiceCommandSettings) {
+        val d = NSUserDefaults.standardUserDefaults
+        d.setObject(settings.startPhrase, forKey = "voice.start")
+        d.setObject(settings.stopPhrase, forKey = "voice.stop")
+        d.setObject(settings.pausePhrase, forKey = "voice.pause")
+        d.setObject(settings.resumePhrase, forKey = "voice.resume")
+    }
+
     override fun stopRecording() {
         when (activeSource) {
             RecordingSource.BROADCAST -> writeCommand("stopClip")

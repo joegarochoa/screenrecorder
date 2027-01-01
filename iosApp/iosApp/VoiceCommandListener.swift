@@ -11,8 +11,25 @@ import UIKit
 /// longest-match guard against background speech. True speaker-identity
 /// verification is not provided by Speech — deferred.
 final class VoiceCommandListener: ObservableObject {
-    @Published var status = "Voice idle"
-    @Published var isListening = false
+    @Published var status = "Voice idle" {
+        didSet { postVoiceState() }
+    }
+    @Published var isListening = false {
+        didSet { postVoiceState() }
+    }
+
+    /// Mirrors listener state to the shared controller (Helpers button
+    /// label) via local notifications with typed objects.
+    private func postVoiceState() {
+        NotificationCenter.default.post(
+            name: NSNotification.Name("com.jogs.screenrecorder.voice.state.listening"),
+            object: NSNumber(value: isListening)
+        )
+        NotificationCenter.default.post(
+            name: NSNotification.Name("com.jogs.screenrecorder.voice.state.status"),
+            object: status
+        )
+    }
 
     var onCommand: ((String) -> Void)?
 
@@ -59,6 +76,10 @@ final class VoiceCommandListener: ObservableObject {
             guard let self, self.wantsListening else { return }
             self.resumeListening()
         })
+        // Helpers toggle in the Compose UI drives the listener from here.
+        observers.append(center.addObserver(
+            forName: NSNotification.Name("com.jogs.screenrecorder.voice.toggle"), object: nil, queue: queue
+        ) { [weak self] _ in self?.toggle() })
     }
 
     deinit {

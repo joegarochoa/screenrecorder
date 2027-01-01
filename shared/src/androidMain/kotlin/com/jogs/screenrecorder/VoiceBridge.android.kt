@@ -12,3 +12,8 @@ actual fun registerBroadcastStatusBridge(handler: (String) -> Unit) {
 
 /** No App Group persistence on Android yet (frame resets to default). */
 actual fun loadPersistedFrame(): CropFrame? = null
+
+/** No Swift voice listener on Android. */
+actual fun registerVoiceStateBridge(handler: (Boolean, String) -> Unit) {
+    // Intentionally no-op.
+}

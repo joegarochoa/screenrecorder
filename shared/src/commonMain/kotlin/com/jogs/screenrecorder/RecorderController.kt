@@ -44,6 +44,12 @@ interface RecorderEngine {
 
     /** Publish watermark settings (default: ignore). */
     fun setWatermark(settings: WatermarkSettings) {}
+
+    /** Toggle the platform mic listener (default: ignore). */
+    fun toggleVoiceListening() {}
+
+    /** Publish custom voice phrases to the platform listener (default: ignore). */
+    fun setVoicePhrases(settings: VoiceCommandSettings) {}
 }
 
 class FakeRecorderEngine : RecorderEngine {
@@ -84,6 +90,12 @@ class FakeRecorderEngine : RecorderEngine {
     }
     override fun setQuality(maxDimension: Int) { lastQualityMaxDimension = maxDimension }
     override fun setWatermark(settings: WatermarkSettings) { lastWatermark = settings }
+    var voiceToggleCalls = 0
+        private set
+    var lastVoicePhrases: VoiceCommandSettings? = null
+        private set
+    override fun toggleVoiceListening() { voiceToggleCalls++ }
+    override fun setVoicePhrases(settings: VoiceCommandSettings) { lastVoicePhrases = settings }
 }
 
 data class FakeRecording(
@@ -113,6 +125,12 @@ expect fun registerBroadcastStatusBridge(handler: (String) -> Unit)
 
 /** Previously persisted defined frame (App Group on iOS), if any. */
 expect fun loadPersistedFrame(): CropFrame?
+
+/**
+ * Native voice-listener state bridge (iOS: Swift posts listening flag +
+ * status text). Drives the Helpers voice button label.
+ */
+expect fun registerVoiceStateBridge(handler: (Boolean, String) -> Unit)
 
 /**
  * Phase 1 state machine (PROJECT.md §3.1–3.4, enable matrix).
@@ -182,6 +200,10 @@ class RecorderController(
         private set
     var voiceSettings by mutableStateOf(VoiceCommandSettings())
         private set
+    var voiceListenActive by mutableStateOf(false)
+        private set
+    var voiceStatus by mutableStateOf("Voice idle")
+        private set
 
     fun setVoiceListening(enabled: Boolean) {
         voiceSettings = voiceSettings.copy(enabled = enabled)
@@ -189,17 +211,28 @@ class RecorderController(
 
     fun setVoicePhrase(command: VoiceCommand, phrase: String) {
         if (phase == RecorderPhase.RECORDING) return
-        voiceSettings = when (command) {
+        val updated = when (command) {
             VoiceCommand.START -> voiceSettings.copy(startPhrase = phrase)
             VoiceCommand.STOP -> voiceSettings.copy(stopPhrase = phrase)
             VoiceCommand.PAUSE -> voiceSettings.copy(pausePhrase = phrase)
             VoiceCommand.RESUME -> voiceSettings.copy(resumePhrase = phrase)
         }
+        voiceSettings = updated
+        engine.setVoicePhrases(updated)
+    }
+
+    /** Helpers voice toggle: forwards to the platform mic listener. */
+    fun toggleVoiceListening() {
+        engine.toggleVoiceListening()
     }
 
     init {
         registerVoiceCommandBridge { command -> onVoiceCommand(command) }
         registerBroadcastStatusBridge { event -> handleBroadcastStatus(event) }
+        registerVoiceStateBridge { listening, status ->
+            voiceListenActive = listening
+            voiceStatus = status
+        }
         // Restore the previously defined frame (spec Phase 2), then
         // publish frame/quality/watermark defaults to the App Group so
         // the extension always has current settings, even for manual

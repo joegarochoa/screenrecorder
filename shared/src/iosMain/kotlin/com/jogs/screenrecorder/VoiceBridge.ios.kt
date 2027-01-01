@@ -2,6 +2,7 @@ package com.jogs.screenrecorder
 
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSNumber
 import platform.Foundation.NSUserDefaults
 
 private var retainedVoiceHandler: ((VoiceCommand) -> Unit)? = null
@@ -78,4 +79,39 @@ actual fun loadPersistedFrame(): CropFrame? {
     if (x !in 0f..1f || y !in 0f..1f || w !in 0.01f..1f || h !in 0.01f..1f) return null
     if (x + w > 1.01f || y + h > 1.01f) return null
     return CropFrame(x = x, y = y, width = w, height = h)
+}
+
+private var retainedVoiceStateHandler: ((Boolean, String) -> Unit)? = null
+private var retainedVoiceListening = false
+private var retainedVoiceStatus = "Voice idle"
+
+/**
+ * Observes voice.state.{listening,status} local notifications posted
+ * by the Swift listener and forwards (listening, status) pairs.
+ */
+actual fun registerVoiceStateBridge(handler: (Boolean, String) -> Unit) {
+    retainedVoiceStateHandler = handler
+    val center = NSNotificationCenter.defaultCenter
+    retainedObservers.add(
+        center.addObserverForName(
+            "com.jogs.screenrecorder.voice.state.listening",
+            null,
+            NSOperationQueue.mainQueue(),
+        ) { notification ->
+            val value = (notification?.object as? NSNumber)?.boolValue ?: false
+            retainedVoiceListening = value
+            retainedVoiceStateHandler?.invoke(retainedVoiceListening, retainedVoiceStatus)
+        }
+    )
+    retainedObservers.add(
+        center.addObserverForName(
+            "com.jogs.screenrecorder.voice.state.status",
+            null,
+            NSOperationQueue.mainQueue(),
+        ) { notification ->
+            val value = notification?.object as? String ?: retainedVoiceStatus
+            retainedVoiceStatus = value
+            retainedVoiceStateHandler?.invoke(retainedVoiceListening, retainedVoiceStatus)
+        }
+    )
 }
