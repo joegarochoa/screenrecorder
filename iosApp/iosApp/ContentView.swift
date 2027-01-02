@@ -40,10 +40,21 @@ struct BroadcastPickerView: UIViewRepresentable {
         let picker = RPSystemBroadcastPickerView()
         picker.preferredExtension = preferredExtension
         picker.showsMicrophoneButton = false
+        // The picker's glyph renders in the inherited tint (white in
+        // this host -> invisible on light backgrounds, owner device
+        // screenshot 2027-01-02) and the view needs an explicit frame
+        // inside the SwiftUI container.
+        picker.tintColor = .systemBlue
+        picker.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
         return picker
     }
 
-    func updateUIView(_ uiView: RPSystemBroadcastPickerView, context: Self.Context) {}
+    func updateUIView(_ uiView: RPSystemBroadcastPickerView, context: Self.Context) {
+        if uiView.bounds.width > 0, uiView.frame.width == 0 {
+            uiView.frame = CGRect(origin: uiView.frame.origin, size: uiView.bounds.size)
+        }
+        uiView.tintColor = .systemBlue
+    }
 }
 
 // Spec (2027-01-01): the picker is NEVER auto-tapped or touch-simulated.
