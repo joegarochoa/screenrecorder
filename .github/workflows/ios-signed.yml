@@ -77,6 +77,10 @@ jobs:
           security unlock-keychain -p "$CERT_PASSWORD" "$KEYCHAIN_PATH"
           security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN_PATH" -P "$CERT_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-too:*,apple: -s -k "$KEYCHAIN_PATH"
+          # Never auto-lock: the app target codesigns only after the long
+          # Kotlin compile; a locked keychain makes codesign hang forever
+          # waiting for a GUI password prompt (runs 53115197271/53221704743).
+          security set-keychain-settings -t 0 -l "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
           echo "Available codesigning identities:"
           security find-identity -v -p codesigning "$KEYCHAIN_PATH" | tee "$RUNNER_TEMP/identities.txt" || true
@@ -103,7 +107,11 @@ jobs:
           IOS_PROFILE_WIDGET_BASE64: ${{ secrets.IOS_PROFILE_WIDGET_BASE64 }}
 
       - name: Build iosApp for iOS Device (signed, automatic signing with installed cert/profiles)
+        env:
+          CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
         run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          security unlock-keychain -p "$CERT_PASSWORD" "$KEYCHAIN_PATH"
           set -o pipefail
           xcodebuild \
             -project iosApp/iosApp.xcodeproj \
