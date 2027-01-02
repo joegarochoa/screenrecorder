@@ -106,7 +106,15 @@ struct ClipLibraryView: View {
     @State private var renameText = ""
 
     var body: some View {
-        NavigationView {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Done") { dismiss() }
+                Spacer()
+                Text("Library").font(.headline)
+                Spacer()
+                Button("Refresh") { store.refresh() }
+            }
+            .padding()
             List {
                 if store.pairs.isEmpty {
                     Text("No clips yet. Start a broadcast session, record a clip, then stop it.")
@@ -132,15 +140,6 @@ struct ClipLibraryView: View {
                         .font(.caption)
                     }
                     .padding(.vertical, 4)
-                }
-            }
-            .navigationTitle("Library")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Refresh") { store.refresh() }
                 }
             }
             .onAppear { store.refresh() }

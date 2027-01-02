@@ -231,30 +231,6 @@ fun RecorderScreen(controller: RecorderController) {
                     Text("Resume ${controller.resumeCountdownOptionSec}s", fontSize = 12.sp)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = { controller.setTouchIndicator(!controller.touchIndicatorEnabled) },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text(if (controller.touchIndicatorEnabled) "Touch On" else "Touch Off", fontSize = 12.sp)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = { controller.setGridGuides(!controller.gridGuidesEnabled) },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text(if (controller.gridGuidesEnabled) "Grid On" else "Grid Off", fontSize = 12.sp)
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = { controller.cycleRecordingSource() },
-                    enabled = controller.phase == RecorderPhase.IDLE,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text("Source: ${controller.recordingSource.label}", fontSize = 12.sp)
-                }
-            }
             Spacer(modifier = Modifier.size(8.dp))
             // Voice commands live in Helpers (owner spec): enable toggle
             // is a real Button; phrases are text fields. Routing is
@@ -305,16 +281,6 @@ fun RecorderScreen(controller: RecorderController) {
                 )
             }
             }
-            if (controller.touchIndicatorEnabled && controller.phase == RecorderPhase.RECORDING) {
-                Box(
-                    Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .offset(y = (-90).dp)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, Color.Red, CircleShape),
-                )
-            }
             Spacer(modifier = Modifier.size(8.dp))
             if (!controller.frameLocked) {
                 Row {
@@ -328,23 +294,6 @@ fun RecorderScreen(controller: RecorderController) {
                     }
                 }
                 Spacer(modifier = Modifier.size(8.dp))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (controller.phase == RecorderPhase.RECORDING) Color.Red
-                            else Color.Gray,
-                        ),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    RecorderController.formatElapsed(controller.elapsedSeconds),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
             }
             Text(controller.statusMessage, style = MaterialTheme.typography.bodySmall)
         }

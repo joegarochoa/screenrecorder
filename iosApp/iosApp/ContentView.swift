@@ -108,6 +108,7 @@ struct ContentView: View {
                 // are spec-required status displays (session, frame px),
                 // not clickable elements.
                 HStack(spacing: 8) {
+                    HStack(spacing: 8) {
                     BroadcastPickerView()
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Color.white))
@@ -123,10 +124,12 @@ struct ContentView: View {
                     Text(screenRecorder.framePixelText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    }
+                    .padding(8)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
                     Spacer()
                 }
                 .padding(.horizontal, 16)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
 
                 if clipExporter.showGauge {
                     VStack(alignment: .leading, spacing: 4) {
